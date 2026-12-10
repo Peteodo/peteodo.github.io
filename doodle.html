@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Daily Doodle v0.4 -->
 <html lang="en"><head><meta charset="utf-8"><title>Daily Doodle</title>
 <meta name="claude:search" content="Daily Doodle is a draw-and-guess game like Draw Something. Each day you get a secret word, draw it with a pen, eraser, fill bucket and 12 colours, then send a link so a friend can watch the replay and guess it. Drawings, streaks and streak freezes are kept in a local gallery on your device.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,6 +13,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 'Bricolage Grotesque',system-ui,sans-serif}
 .wrap{max-width:480px;margin:0 auto;padding:12px 14px 40px}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;color:var(--mute)}#top button{min-height:36px;font-size:13px;padding:4px 10px}
 h1{font-size:24px;font-weight:800;margin:0;letter-spacing:-.02em}
 #badge{font-size:14px;color:var(--mute);text-align:right}
 nav{display:flex;gap:8px;margin-bottom:14px}nav button{flex:1}
@@ -41,6 +43,7 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
 [hidden]{display:none!important}
 </style></head>
 <body><div class="wrap">
+<div id="top"><span id="ver"></span><span><button id="xr" hidden>Another word</button> <button id="dbg" aria-pressed="false">Debug: off</button></span></div>
 <header><h1>Daily Doodle</h1><div id="badge"></div></header>
 <nav><button data-go="home">Today</button><button data-go="gl">Gallery</button><button data-go="gs">Guess</button></nav>
 
@@ -75,7 +78,7 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
  <div id="play" hidden><canvas id="gv" aria-label="Friend’s drawing"></canvas>
   <div class="row"><button id="rep">Replay</button><button id="hint">Hint</button></div>
   <p class="note" id="hintout"></p>
-  <input id="guess" placeholder="What is it?" autocomplete="off" aria-label="Your guess"><div class="row"><button class="p" id="chk">Guess</button></div>
+  <input id="guess" placeholder="What is it?" autocomplete="off" aria-label="Your guess"><div class="row"><button class="p" id="chk">Guess (3)</button></div>
   <p id="gmsg" style="font-weight:800"></p>
   <div id="sres" hidden><input id="rtxt" readonly aria-label="Result message"><div class="row"><button class="p" id="rsend">Tell the artist</button></div></div></div>
 </div></section>
@@ -101,7 +104,7 @@ const WL=[["Apple","Dog","Cat","House","Car","Sun","Moon","Tree","Fish","Ball","
 
 // ---- state
 let S={};try{S=JSON.parse(localStorage.getItem('dd'))||{}}catch(e){}
-S=Object.assign({seed:Math.random()*4294967296>>>0,streak:0,best:0,freezes:0,last:'',day:'',lvl:-1,swap:''},S);
+S=Object.assign({seed:Math.random()*4294967296>>>0,streak:0,best:0,freezes:0,last:'',day:'',lvl:-1,swap:'',debug:false,xr:false,x:0},S);
 const keep=()=>{try{localStorage.setItem('dd',JSON.stringify(S))}catch(e){}};keep();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dn=s=>{const[a,b,c]=s.split('-');return Date.UTC(a,b-1,c)/864e5};
@@ -109,7 +112,7 @@ const today=()=>iso(new Date());
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let order=[];function mix(){order=WL.map((l,k)=>{const r=rng(S.seed+k*7919),a=l.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a})}mix();
 const hasLvl=()=>S.day==today()&&S.lvl>=0;
-const todayWord=()=>{const a=order[S.lvl],n=a.length;return[a[(dn(today())+(S.swap==today()?n>>1:0))%n],S.lvl]};
+const todayWord=()=>{const a=order[S.lvl],n=a.length;return[a[(dn(today())+(S.swap==today()?n>>1:0)+(S.xr?S.x*37:0))%n],S.lvl]};
 const shown=()=>{if(!S.last)return 0;const g=dn(today())-dn(S.last);return g<=1||(g==2&&S.freezes>0)?S.streak:0};
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const norm=s=>plain(s).replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]/g,'');
@@ -144,7 +147,8 @@ const dec=a=>{const o=[];for(let i=0;i<a.length;){const t=a[i],c=a[i+1],s=a[i+2]
 const pipe=async(buf,T)=>new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
 const b64=u=>{let s='';u.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function link(e){const j=JSON.stringify({w:await hsh(e.word),c:e.lvl,n:shape(e.word),o:enc(e.ops)});return location.href.split('#')[0]+'#d='+b64(await pipe(new TextEncoder().encode(j),CompressionStream))}
+const xor=(u,k)=>u.map((b,i)=>b^k.charCodeAt(i%k.length));
+async function link(e){const h=await hsh(e.word),j=JSON.stringify({w:h,a:b64(xor(new TextEncoder().encode(e.word),h)),c:e.lvl,n:shape(e.word),o:enc(e.ops)});return location.href.split('#')[0]+'#d='+b64(await pipe(new TextEncoder().encode(j),CompressionStream))}
 async function unpack(s){const j=JSON.parse(new TextDecoder().decode(await pipe(unb64(s),DecompressionStream)));j.o=dec(j.o);return j}
 
 // ---- helpers
@@ -189,41 +193,47 @@ $('keep').onclick=()=>{show('draw');scrollTo(0,0)};
 // ---- save, streak, share
 let saved=null;
 $('sv').onclick=async()=>{const[w,c]=todayWord(),t=today();
- if(await dbGet(t).catch(()=>null))return;
- const e={id:t,word:w,lvl:c,ops,img:shot(ops,120),ts:Date.now()};
+ if(!S.xr&&await dbGet(t).catch(()=>null))return;
+ const e={id:S.xr?t+'-x'+Date.now():t,word:w,lvl:c,ops,img:shot(ops,120),ts:Date.now()};if(S.xr)e.debug=1;
  try{await dbPut(e)}catch(x){toast('Storage is unavailable, so this wasn’t saved. Use Save PNG.')}
- const g=S.last?dn(t)-dn(S.last):0;
+ if(!S.xr){const g=S.last?dn(t)-dn(S.last):0;
  if(!S.last||g>2||(g==2&&!S.freezes))S.streak=1;else if(g==2){S.freezes--;S.streak++}else if(g==1)S.streak++;
  if(S.streak%7==0&&S.freezes<2)S.freezes++;
- S.best=Math.max(S.best,S.streak);S.last=t;keep();saved=e;ops=[];redo=[];
+ S.best=Math.max(S.best,S.streak);S.last=t}S.xr=false;S.day='';keep();saved=e;ops=[];redo=[];
  $('lnk').value=await link(e);e.url=$('lnk').value;$('pre').hidden=true;$('after').hidden=false;refresh()};
 $('cp').onclick=()=>wa('Can you guess my Daily Doodle? '+$('lnk').value);
 $('png').onclick=()=>saved&&png(saved.ops,'daily-doodle-'+saved.id+'.png');
 
 // ---- home
-async function refresh(){const t=today(),e=await dbGet(t).catch(()=>null);
+let homeE=null;
+async function refresh(){const t=today(),e=S.xr?null:await dbGet(t).catch(()=>null);homeE=e;
  $('badge').textContent='Streak '+shown()+' · Freezes '+S.freezes;
  const pk=!e&&!hasLvl();$('pick').hidden=!pk;$('todo').hidden=!!e||pk;$('done').hidden=!e;
- if(e){$('dimg').src=shot(e.ops);$('dmeta').textContent='Done for today. Come back tomorrow for a new word.';saved=e;link(e).then(u=>e.url=u)}
- else if(!pk){$('word').textContent=todayWord()[0];$('lvlbl').textContent='Your '+LV[S.lvl].toLowerCase()+' word today';$('swap').disabled=S.swap==t;$('swapnote').textContent=S.swap==t?'You’ve used today’s swap.':'You can swap once a day. Swapping never affects your streak.'}}
+ if(e){$('dimg').src=shot(e.ops);$('dmeta').textContent='Done for today. Come back tomorrow for a new word.';link(e).then(u=>e.url=u)}
+ else if(!pk){$('word').textContent=todayWord()[0];$('lvlbl').textContent=S.xr?'Extra '+LV[S.lvl].toLowerCase()+' word (debug)':'Your '+LV[S.lvl].toLowerCase()+' word today';$('swap').disabled=S.swap==t;$('swapnote').textContent=S.swap==t?'You’ve used today’s swap.':'You can swap once a day. Swapping never affects your streak.'}}
 $('swap').onclick=()=>{S.swap=today();keep();ops=[];redo=[];refresh()};
 document.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>{S.day=today();S.lvl=+b.dataset.l;S.swap='';keep();ops=[];redo=[];refresh()});
-$('dshare').onclick=()=>saved&&saved.url?wa('Can you guess my Daily Doodle? '+saved.url):toast('One moment, then tap again');
-$('dpng').onclick=()=>saved&&png(saved.ops,'daily-doodle-'+saved.id+'.png');
+$('dshare').onclick=()=>homeE&&homeE.url?wa('Can you guess my Daily Doodle? '+homeE.url):toast('One moment, then tap again');
+$('dpng').onclick=()=>homeE&&png(homeE.ops,'daily-doodle-'+homeE.id+'.png');
 
 // ---- guess a friend’s drawing
-let G=null,tries=0,used=false;
+let G=null,tries=0,left=3,used=false;
 async function openCode(s){const m=s.match(/d=([\w-]+)/);s=m?m[1]:s.trim();
  try{G=await unpack(s)}catch(e){toast('That code couldn’t be opened. Check you copied all of it.');return}
- tries=0;used=false;$('hintout').textContent='';$('hint').disabled=false;$('gmsg').textContent='';$('guess').value='';$('sres').hidden=true;
+ tries=0;left=3;used=false;$('chk').textContent='Guess (3)';$('chk').disabled=false;$('guess').disabled=false;$('hintout').textContent='';$('hint').disabled=false;$('gmsg').textContent='';$('guess').value='';$('sres').hidden=true;
  $('paste').hidden=true;$('play').hidden=false;show('gs');replay($('gv'),G.o)}
 $('open').onclick=()=>$('code').value.trim()&&openCode($('code').value);
 $('rep').onclick=()=>G&&replay($('gv'),G.o);
 $('hint').onclick=()=>{used=true;$('hint').disabled=true;const n=G.n||[];$('hintout').textContent='Hint: '+(LV[G.c]||'Unknown')+' word, '+(n.length==1?'1 word':n.length+' words')+' ('+n.join(' + ')+' letters)'};
-async function check(){if(!G||!$('guess').value.trim())return;tries++;
+const unxor=(a,k)=>new TextDecoder().decode(xor(unb64(a),k));
+async function check(){if(!G)return;
+ if(left<=0){const w=G.a?unxor(G.a,G.w):null;$('gmsg').textContent=w?'The answer was: '+w:'Out of guesses.';$('chk').disabled=true;return}
+ if(!$('guess').value.trim())return;tries++;left--;
  if(await hsh($('guess').value)==G.w){const m='I guessed your Daily Doodle in '+tries+(tries==1?' try':' tries')+(used?' and used the hint.':' with no hints.');
-  $('gmsg').textContent='Correct! '+m.replace('I guessed your Daily Doodle','You guessed it');$('rtxt').value=m;$('sres').hidden=false}
- else $('gmsg').textContent='Not quite. Try again (guess '+tries+').'}
+  $('gmsg').textContent='Correct! '+m.replace('I guessed your Daily Doodle','You guessed it');$('rtxt').value=m;$('sres').hidden=false;$('chk').disabled=true;$('guess').disabled=true}
+ else if(left>0){$('gmsg').textContent='Not quite. '+left+(left==1?' guess left.':' guesses left.');$('chk').textContent='Guess ('+left+')';$('guess').value='';$('guess').focus()}
+ else{$('gmsg').textContent='Out of guesses.';$('chk').textContent='Reveal answer';$('guess').disabled=true;
+  const m='I couldn’t guess your Daily Doodle in 3 tries'+(used?', even with the hint.':'.');$('rtxt').value=m;$('sres').hidden=false}}
 $('chk').onclick=check;$('guess').onkeydown=e=>{if(e.key=='Enter')check()};
 $('rsend').onclick=()=>copy($('rtxt').value,$('rtxt'));
 
@@ -231,9 +241,9 @@ $('rsend').onclick=()=>copy($('rtxt').value,$('rtxt'));
 async function gallery(){const all=(await dbAll().catch(()=>[])||[]).sort((a,b)=>b.id.localeCompare(a.id));
  $('stats').textContent=all.length+' drawing'+(all.length==1?'':'s')+' · Current streak '+shown()+' · Best streak '+S.best;
  $('empty').hidden=!!all.length;const g=$('grid');g.textContent='';
- all.forEach(e=>{const b=document.createElement('button'),i=document.createElement('img'),t=document.createElement('div');i.src=e.img;i.alt=e.word;t.textContent=e.id+' · '+e.word;b.append(i,t);b.onclick=()=>detail(e);g.append(b)})}
+ all.forEach(e=>{const b=document.createElement('button'),i=document.createElement('img'),t=document.createElement('div');i.src=e.img;i.alt=e.word;t.textContent=e.id.slice(0,10)+' · '+e.word+(e.debug?' (extra)':'');b.append(i,t);b.onclick=()=>detail(e);g.append(b)})}
 let D=null,armed=false;
-function detail(e){D=e;armed=false;link(e).then(u=>e.url=u);$('ddel').textContent='Delete';$('dd').textContent=e.id;$('dwd').textContent=e.word;$('dlg').hidden=false;replay($('dc'),e.ops)}
+function detail(e){D=e;armed=false;link(e).then(u=>e.url=u);$('ddel').textContent='Delete';$('dd').textContent=e.id.slice(0,10)+(e.debug?' (extra)':'');$('dwd').textContent=e.word;$('dlg').hidden=false;replay($('dc'),e.ops)}
 $('drep').onclick=()=>replay($('dc'),D.ops);
 $('dsh').onclick=()=>D.url?wa('Can you guess my Daily Doodle? '+D.url):toast('One moment, then tap again');
 $('dpg').onclick=()=>png(D.ops,'daily-doodle-'+D.id+'.png');
@@ -244,6 +254,12 @@ $('exp').onclick=async()=>saveFile('daily-doodle-backup.json',JSON.stringify({st
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());
  for(const d of j.drawings||[])await dbPut(d);if(j.state&&j.state.seed){S=Object.assign(S,j.state);keep();mix()}toast('Backup imported');gallery();refresh()}catch(x){toast('That file isn’t a Daily Doodle backup')}};
 
+// ---- version and debug
+const VER='0.4';$('ver').textContent='Daily Doodle v'+VER;
+function dbgUI(){$('dbg').setAttribute('aria-pressed',S.debug);$('dbg').textContent='Debug: '+(S.debug?'on':'off');$('xr').hidden=!S.debug}
+$('dbg').onclick=()=>{S.debug=!S.debug;if(!S.debug)S.xr=false;keep();dbgUI();refresh()};
+$('xr').onclick=()=>{S.xr=true;S.x++;S.day='';S.swap='';keep();ops=[];redo=[];refresh();show('home')};
+dbgUI();
 // ---- nav and start
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{const g=b.dataset.go;
  if(g=='gl'){gallery();show('gl')}else if(g=='gs'){$('paste').hidden=false;$('play').hidden=true;rp++;show('gs')}else{refresh();show('home')}});
