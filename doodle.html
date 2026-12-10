@@ -25,7 +25,7 @@ button[aria-pressed=true],nav button[aria-current=true]{background:var(--ink);co
 .lbl{color:var(--mute);font-size:14px}
 .big{font-size:46px;font-weight:800;line-height:1.05;letter-spacing:-.03em;margin:4px 0 14px;overflow-wrap:anywhere}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}
-canvas,.pic{width:100%;aspect-ratio:3/4;background:#fff;border:2px solid var(--line);border-radius:12px;display:block}
+canvas,.pic{width:100%;aspect-ratio:5/6;background:#fff;border:2px solid var(--line);border-radius:12px;display:block}
 #cv{touch-action:none;cursor:crosshair}
 #pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:10px 0}
 .sw{padding:0;height:44px;border-radius:50%;width:100%;max-width:44px;justify-self:center}
@@ -45,7 +45,8 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
 <nav><button data-go="home">Today</button><button data-go="gl">Gallery</button><button data-go="gs">Guess</button></nav>
 
 <section id="home">
- <div class="card" id="todo"><div class="lbl">Your word today</div><div class="big" id="word"></div>
+ <div class="card" id="pick"><div class="lbl">Choose today’s difficulty</div><div class="row"><button data-l="0">Easy</button><button data-l="1">Medium</button><button data-l="2">Hard</button></div><p class="note">Easy is everyday things, medium is trickier things, hard is ideas and phrases. Once you choose, you can swap your word once.</p></div>
+ <div class="card" id="todo"><div class="lbl" id="lvlbl">Your word today</div><div class="big" id="word"></div>
   <div class="row"><button class="p" id="go">Start drawing</button><button id="swap">Swap word</button></div>
   <p class="note" id="swapnote">You can swap once a day. Swapping never affects your streak.</p></div>
  <div class="card" id="done" hidden><div class="lbl" id="dmeta"></div><img class="pic" id="dimg" alt="Today’s drawing">
@@ -64,7 +65,7 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
 
 <section id="res" hidden><div class="card">
  <img class="pic" id="rimg" alt="Your drawing">
- <div class="row" id="pre"><button id="keep">Keep drawing</button><button class="p" id="sv">Save to gallery</button></div>
+ <div class="row" id="pre"><button id="keep">Continue drawing</button><button class="p" id="sv">Save to gallery</button></div>
  <div id="after" hidden><p class="note">Saved. Send this link to a friend. If it doesn’t open the game for them, they can paste it into the Guess tab.</p>
   <input id="lnk" readonly aria-label="Share link"><div class="row"><button class="p" id="cp">Share link</button><button id="png">Save PNG</button></div></div>
 </div></section>
@@ -72,7 +73,7 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
 <section id="gs" hidden><div class="card">
  <div id="paste"><div class="lbl">Guess a friend’s drawing</div><textarea id="code" rows="3" placeholder="Paste a link or code"></textarea><div class="row"><button class="p" id="open">Open drawing</button></div></div>
  <div id="play" hidden><canvas id="gv" aria-label="Friend’s drawing"></canvas>
-  <div class="row"><button id="rep">Replay</button><button id="hint">Category hint</button></div>
+  <div class="row"><button id="rep">Replay</button><button id="hint">Hint</button></div>
   <p class="note" id="hintout"></p>
   <input id="guess" placeholder="What is it?" autocomplete="off" aria-label="Your guess"><div class="row"><button class="p" id="chk">Guess</button></div>
   <p id="gmsg" style="font-weight:800"></p>
@@ -92,29 +93,27 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
 <div id="toast" hidden></div>
 
 <script>
-const $=id=>document.getElementById(id),W=360,H=480;
+const $=id=>document.getElementById(id),W=360,H=432;
 const PAL=['#1a1a1a','#ffffff','#8a8f98','#7a4a24','#f5c9a6','#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#ec407a'];
 const PN=['black','white','grey','brown','peach','red','orange','yellow','green','blue','purple','pink'];
-const SZ=[3,8,18],CATS=['Animals','Food','Objects','Places','Actions'];
-const RAW=['cat,dog,fish,bird,horse,cow,pig,sheep,rabbit,duck,frog,snake,elephant,giraffe,penguin,owl,spider,butterfly,shark,whale,octopus,crab,turtle,lion,monkey,bee,snail,dinosaur,bat,hedgehog',
-'pizza,burger,banana,apple,ice cream,cake,egg,cheese,sandwich,carrot,pineapple,cupcake,donut,chips,sausage,watermelon,strawberry,toast,pancakes,popcorn,cookie,sushi,lollipop,hot dog,pear,broccoli,mushroom,cherry,biscuit,tea',
-'umbrella,key,clock,guitar,scissors,lamp,bicycle,camera,glasses,candle,book,chair,telescope,bucket,toothbrush,rocket,crown,balloon,kite,bed,hammer,ladder,envelope,trophy,boat,bell,anchor,torch,wellies,kettle',
-'castle,lighthouse,volcano,rainbow,snowman,bridge,pyramid,windmill,tent,island,tree house,moon,mountain,igloo,waterfall,campfire,desert,train station,football pitch,pub',
-'sleeping,dancing,swimming,fishing,juggling,skiing,painting,cooking,reading,singing,surfing,sneezing,climbing,jogging,gardening,penalty kick,karaoke,bowling,knitting,sunbathing'];
-const WORDS=[];RAW.forEach((s,c)=>s.split(',').forEach(w=>WORDS.push([w,c])));
+const SZ=[3,8,18],LV=['Easy','Medium','Hard'];
+const WL=[["Apple","Dog","Cat","House","Car","Sun","Moon","Tree","Fish","Ball","Hat","Shoe","Book","Chair","Table","Cake","Pizza","Banana","Ice cream","Clock","Key","Cup","Bottle","Bed","Bicycle","Boat","Aeroplane","Train","Bus","Football","Guitar","Piano","Umbrella","Sunglasses","Camera","Telephone","Television","Computer","Robot","Dinosaur","Elephant","Monkey","Penguin","Rabbit","Snake","Spider","Butterfly","Horse","Lion","Tiger","Shark","Whale","Frog","Duck","Chicken","Pig","Cow","Sheep","Flower","Mushroom","Carrot","Tomato","Egg","Sausage","Sandwich","Hamburger","Doughnut","Popcorn","Birthday","Candle","Balloon","Present","Crown","Castle","Bridge","Lighthouse","Mountain","Volcano","Beach","Island","Cloud","Rainbow","Snowman","Snowflake","Fire","Rocket","Astronaut","Pirate","King","Queen","Doctor","Teacher","Police officer","Firefighter","Clown","Cowboy","Wizard","Witch","Angel","Ghost","Orange","Strawberry","Watermelon","Grapes","Pineapple","Pear","Lemon","Cherry","Coconut","Peach","Sausage roll","Toast","Pancake","Biscuit","Chocolate","Cheese","Milkshake","Cupcake","Cereal","Fork","Spoon","Knife","Plate","Bowl","Frying pan","Kettle","Toaster","Fridge","Oven","Door","Window","Roof","Chimney","Fence","Gate","Ladder","Hammer","Screwdriver","Paintbrush","Pencil","Ruler","Scissors","Eraser","Crayon","Paint","Envelope","Newspaper","Postcard","Wallet","Purse","Backpack","Necklace","Bracelet","Ring","Watch","Tie","Scarf","Gloves","Socks","Jacket","Dress","Trousers","Skirt","Boots","Slippers","Belt","Pyjamas","Pillow","Blanket","Sofa","Lamp","Mirror","Carpet","Curtain","Vase","Plant pot","Cactus","Palm tree","Rose","Tulip","Sunflower","Daisy","Leaf","Acorn","Pine cone","Grass","Hedge","Puddle","Raindrop","Snowball","Icicle","Lightning","Tornado","Rainbow fish","Goldfish","Turtle","Hamster","Guinea pig","Goldfish bowl","Puppy","Kitten","Donkey","Zebra","Giraffe","Gorilla","Camel","Deer","Fox","Wolf","Badger","Mole","Mouse","Rat","Bat","Owl","Eagle","Parrot","Swan","Peacock","Turkey","Rooster","Goose","Seagull","Pelican","Seal","Walrus","Otter","Beaver","Koala","Panda","Leopard","Cheetah","Hippo","Rhino","Ant","Bee","Wasp","Ladybird","Caterpillar","Snail","Slug","Worm","Crab","Prawn","Mussel","Oyster","Clam","Starfish","Seashell","Bucket","Spade","Watering can","Wheelbarrow","Lawnmower","Garden hose","Garden gnome","Birdhouse","Dog kennel","Bird feeder","Swimming pool","Diving board","Water slide","Sandcastle","Beach ball","Sun lounger","Deckchair","Surfboard","Life jacket","Fishing net","Fishing hook","Anchor","Ship's wheel","Sailboat","Canoe","Paddle","Oar","Compass","Map","Bin","Dustbin","Vacuum cleaner","Broom","Mop","Bucket and mop","Iron","Ironing board","Clothes peg","Washing line","Soap","Shampoo","Bath","Shower","Toilet","Toilet roll","Tap","Sink","Toothpaste","Comb"],["Rollercoaster","Helicopter","Windmill","Skateboard","Hot air balloon","Submarine","Spaceship","Treasure chest","Shopping trolley","Washing machine","Toothbrush","Hairdryer","Binoculars","Microscope","Telescope","Jack-in-the-box","Vending machine","Traffic lights","Traffic jam","Sleeping bag","Suitcase","Pogo stick","Trampoline","Slot machine","Fireworks","Lighthouse keeper","Lifeguard","Magician","Zookeeper","Astronaut's helmet","Vampire","Werewolf","Frankenstein","Mummy","Mermaid","Ninja","Superhero","Football referee","Goalkeeper","Rock star","Bodybuilder","Ballet dancer","Belly dancer","Detective","Scarecrow","Fortune teller","Beekeeper","Fisherman","Gardener","Dinosaur egg","Kangaroo","Flamingo","Octopus","Jellyfish","Chameleon","Crocodile","Hedgehog","Sloth","Polar bear","Ostrich","Rattlesnake","Squirrel","Lobster","Seahorse","Dragon","Unicorn","Flying saucer","Haunted house","Treasure island","Desert island","Ski slope","Football stadium","Roller rink","Jungle","Waterfall","Wind turbine","Campsite","Sleeping beauty","Broken telephone","Birthday party","Dog walking","Horse riding","Tightrope walking","Mountain climbing","Scuba diving","Skateboarding","Snowboarding","Fishing rod","Wedding cake","Ice skating","Playing chess","Making a sandwich","Building a snowman","Catching a bus","Walking the dog","Riding a camel","Eating spaghetti","Wind-up toy","Lawn sprinkler","Parking meter","Electric guitar","Record player","Jukebox","Grand piano","Accordion","Bagpipes","Drum kit","Megaphone","Walkie-talkie","Typewriter","Sewing machine","Cash machine","Ticket machine","Photocopier","Projector","Satellite dish","Solar panel","Electric toothbrush","Coffee machine","Food blender","Pop-up toaster","Pressure cooker","Barbecue","Pizza oven","Ice cream van","Hot dog stand","Candy floss machine","Dodgem car","Ferris wheel","Big dipper","Merry-go-round","Bumper cars","Ghost train","Bungee jumping","Parachuting","Hang gliding","Rock climbing","White-water rafting","Windsurfing","Kite surfing","Horse racing","Hurdle jumping","Archery","Fencing","Juggling","Fire eating","Sword swallowing","Sumo wrestler","Cheerleader","Gymnast","Ice hockey player","Basketball player","Tennis umpire","Cricket batsman","Rugby scrum","Boxer","Wrestler","Karate instructor","Personal trainer","Wedding photographer","Film director","Newsreader","Weather presenter","TV chef","Street performer","Street artist","Window cleaner","Chimney sweep","Bin collector","Traffic warden","Park ranger","Zoo keeper","Museum curator","Archaeologist","Astronomer","Deep sea diver","Mountain rescue","Ice cream seller","Pizza delivery","Newspaper boy","Postman","Traffic policeman","Airport baggage handler","Train conductor","Bus driver","Formula One driver","Motorcycle mechanic","Car wash","Petrol station","Railway crossing","Drawbridge","Wind tunnel","Crystal ball","Magic carpet","Secret passage","Trapdoor","Treasure map"],["Déjà vu","Gravity","Jealousy","Confusion","Embarrassment","Exhaustion","Curiosity","Imagination","Friendship","Loneliness","Freedom","Danger","Victory","Defeat","Patience","Laziness","Greed","Happiness","Disappointment","Surprise","Brain freeze","Broken heart","Butterflies in your stomach","A bad hair day","Cold feet","A lucky escape","Walking on air","A fish out of water","A storm in a teacup","The last straw","Cat got your tongue","Sleeping like a log","Head over heels","Under the weather","A wolf in sheep's clothing","A needle in a haystack","Monkey business","A skeleton in the cupboard","The elephant in the room","A lightbulb moment","Time machine","Invisible man","Groundhog Day","Black hole","Bermuda Triangle","Parallel universe","Time travel","Alien invasion","World domination","The end of the world","King of the jungle","The tooth fairy","Pied Piper","Robin Hood","King Arthur","Sherlock Holmes","Vincent van Gogh","William Shakespeare","Marilyn Monroe","Elvis Presley","Charlie Chaplin","Albert Einstein","James Bond","Harry Potter","Cinderella","Pinocchio","Peter Pan","The Three Little Pigs","Goldilocks","A wolf at the door","The early bird catches the worm","Don't count your chickens","A watched pot never boils","When pigs fly","Money doesn't grow on trees","The grass is always greener","Let sleeping dogs lie","A storm is brewing","Once in a blue moon","Lost in translation","Fish and chips","A royal flush","A winning streak","The wrong trousers","Road rage","Midlife crisis","Stage fright","Identity crisis","Writer's block","Cabin fever","Public speaking","First impressions","Double trouble","Man overboard","The final countdown","The magic touch","A close shave","A perfect storm","The meaning of life","Déjà vu experience","The butterfly effect","A guilty conscience","A leap of faith","A broken promise","A narrow escape","A reality check","A guilty pleasure","A false alarm","A change of heart","A fresh start","A dead end","A hidden agenda","A ticking time bomb","A vicious circle","A chain reaction","A balancing act","A bitter pill","A double life","A happy accident","A midlife makeover","A public embarrassment","A nervous breakdown","An awkward silence","A secret admirer","An identity thief","A false identity","A broken record","A silver lining","A wild goose chase","The calm before the storm","The writing on the wall","The icing on the cake","The tip of the iceberg","The pot calling the kettle black","Barking up the wrong tree","Crying over spilt milk","Burning the candle at both ends","Putting all your eggs in one basket","Killing two birds with one stone","A face like thunder","A heart of gold","A poker face","A big fish in a small pond","A loose cannon","A couch potato","A dark horse","A party pooper","A wet blanket","A sitting duck","A wolf whistle","A walking disaster","A human pyramid","A house of cards","A can of worms","A Pandora's box","A Trojan horse","A magic trick gone wrong","An accident waiting to happen","A secret underground lair","A deserted ghost town","A shipwreck","A volcanic eruption","An earthquake","A solar eclipse","A lunar eclipse","A meteor shower","A tidal wave","A desert mirage","An iceberg melting","A sinking submarine","A runaway train","A burning building","A collapsing bridge","A deserted spaceship","A dinosaur extinction","An archaeological discovery","An underwater city","A secret laboratory","A haunted mirror","A cursed treasure","A magical potion","A genie in a bottle","A time traveller","A zombie apocalypse","A robot rebellion","An alien abduction","A monster under the bed","A werewolf transformation","A vampire's reflection","The Loch Ness Monster","Bigfoot","The Abominable Snowman","The Bermuda Triangle","The Fountain of Youth","The Garden of Eden","The Tower of Babel","The Sword in the Stone","The Holy Grail","The Trojan War"]];
 
 // ---- state
 let S={};try{S=JSON.parse(localStorage.getItem('dd'))||{}}catch(e){}
-S=Object.assign({seed:Math.random()*4294967296>>>0,streak:0,best:0,freezes:0,last:'',swap:''},S);
+S=Object.assign({seed:Math.random()*4294967296>>>0,streak:0,best:0,freezes:0,last:'',day:'',lvl:-1,swap:''},S);
 const keep=()=>{try{localStorage.setItem('dd',JSON.stringify(S))}catch(e){}};keep();
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dn=s=>{const[a,b,c]=s.split('-');return Date.UTC(a,b-1,c)/864e5};
 const today=()=>iso(new Date());
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-let order=[];function mix(){const r=rng(S.seed);order=WORDS.slice();for(let i=order.length-1;i>0;i--){const j=r()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}}mix();
-const todayWord=()=>{const n=order.length;return order[(dn(today())+(S.swap==today()?n>>1:0))%n]};
+let order=[];function mix(){order=WL.map((l,k)=>{const r=rng(S.seed+k*7919),a=l.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a})}mix();
+const hasLvl=()=>S.day==today()&&S.lvl>=0;
+const todayWord=()=>{const a=order[S.lvl],n=a.length;return[a[(dn(today())+(S.swap==today()?n>>1:0))%n],S.lvl]};
 const shown=()=>{if(!S.last)return 0;const g=dn(today())-dn(S.last);return g<=1||(g==2&&S.freezes>0)?S.streak:0};
-const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const norm=s=>plain(s).replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]/g,'');
+const shape=w=>plain(w).split(/\s+/).map(x=>x.replace(/[^a-z0-9]/g,'').length).filter(Boolean);
 async function hsh(w){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('dd1:'+norm(w)));return[...new Uint8Array(b)].slice(0,6).map(x=>x.toString(16).padStart(2,'0')).join('')}
 
 // ---- storage (IndexedDB gallery)
@@ -137,7 +136,7 @@ function replay(cv,ops){const my=++rp,c=cv.getContext('2d');cv.width=W;cv.height
  let i=0,k=0;const step=()=>{if(my!=rp||i>=ops.length)return;const o=ops[i];if(o.t>1){apply(c,o);i++;k=0;setTimeout(step,250);return}
   const n=o.p.length/2,to=Math.min(n-1,k+4);seg(c,o,k,to);if(to>=n-1){i++;k=0}else k=to;requestAnimationFrame(step)};step()}
 function shot(ops,w=W){const c=document.createElement('canvas');c.width=W;c.height=H;render(c.getContext('2d'),ops);if(w==W)return c.toDataURL();
- const d=document.createElement('canvas');d.width=w;d.height=w*4/3;d.getContext('2d').drawImage(c,0,0,w,w*4/3);return d.toDataURL()}
+ const d=document.createElement('canvas');d.width=w;d.height=w*H/W;d.getContext('2d').drawImage(c,0,0,w,w*H/W);return d.toDataURL()}
 
 // ---- share codec: delta-encode points, deflate, base64url
 const enc=ops=>ops.map(o=>{if(o.t==3)return[3,0,0,0];const p=o.p,a=[o.t,o.c,o.s,p.length/2,p[0],p[1]];for(let i=2;i<p.length;i+=2)a.push(p[i]-p[i-2],p[i+1]-p[i-1]);return a}).flat();
@@ -145,10 +144,11 @@ const dec=a=>{const o=[];for(let i=0;i<a.length;){const t=a[i],c=a[i+1],s=a[i+2]
 const pipe=async(buf,T)=>new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
 const b64=u=>{let s='';u.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function link(e){const j=JSON.stringify({w:await hsh(e.word),c:e.cat,o:enc(e.ops)});return location.href.split('#')[0]+'#d='+b64(await pipe(new TextEncoder().encode(j),CompressionStream))}
+async function link(e){const j=JSON.stringify({w:await hsh(e.word),c:e.lvl,n:shape(e.word),o:enc(e.ops)});return location.href.split('#')[0]+'#d='+b64(await pipe(new TextEncoder().encode(j),CompressionStream))}
 async function unpack(s){const j=JSON.parse(new TextDecoder().decode(await pipe(unb64(s),DecompressionStream)));j.o=dec(j.o);return j}
 
 // ---- helpers
+function wa(t){const u='https://wa.me/?text='+encodeURIComponent(t);if(!window.open(u,'_blank'))location.href=u}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2200)}
 async function copy(t,el){if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name=='AbortError')return}}
  try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){if(el){el.select();toast('Select the text and copy it')}else toast('Could not copy')}}
@@ -160,10 +160,13 @@ const SEC=['home','draw','res','gs','gl'];
 function show(id){SEC.forEach(s=>$(s).hidden=s!=id);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go==id))}
 
 // ---- drawing screen
-const cv=$('cv'),cx=cv.getContext('2d');cv.width=W;cv.height=H;
-let ops=[],redo=[],tool=0,col=0,sz=1,cur=null;
+const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});cv.width=W;cv.height=H;
+let ops=[],redo=[],tool=0,col=0,sz=1,cur=null,ck='';
+function setCursor(white){const sc=cv.getBoundingClientRect().width/W,d=Math.max(8,Math.min(120,Math.round((tool==2?6:SZ[sz])*sc+2))),r=d/2,c=white?'#fff':'#000',k=c+d;if(k==ck)return;ck=k;
+ const v="<svg xmlns='http://www.w3.org/2000/svg' width='"+(d+2)+"' height='"+(d+2)+"'><circle cx='"+(r+1)+"' cy='"+(r+1)+"' r='"+r+"' fill='none' stroke='"+c+"' stroke-width='1.5'/><circle cx='"+(r+1)+"' cy='"+(r+1)+"' r='1' fill='"+c+"'/></svg>";
+ cv.style.cursor='url("data:image/svg+xml,'+encodeURIComponent(v)+'") '+(r+1)+' '+(r+1)+', crosshair'}
 PAL.forEach((h,i)=>{const b=document.createElement('button');b.className='sw';b.style.background=h;b.setAttribute('aria-label',PN[i]);b.onclick=()=>{col=i;mark()};$('pal').append(b)});
-function mark(){document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t==tool));
+function mark(){ck='';setCursor(false);document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t==tool));
  document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s==sz));
  document.querySelectorAll('.sw').forEach((b,i)=>b.setAttribute('aria-pressed',i==col));$('undo').disabled=!ops.length;$('redo').disabled=!redo.length;$('fin').disabled=!ops.length}
 document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>{tool=+b.dataset.t;mark()});
@@ -174,37 +177,38 @@ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const 
  cur={t:tool,c:col,s:sz,p:[...p]};ops.push(cur);seg(cx,cur,0,0);mark()};
 cv.onpointermove=e=>{if(!cur)return;const p=pt(e),q=cur.p,n=q.length/2;if(Math.abs(p[0]-q[n*2-2])+Math.abs(p[1]-q[n*2-1])<2)return;q.push(p[0],p[1]);seg(cx,cur,n-1,n)};
 cv.onpointerup=cv.onpointercancel=()=>{cur=null};
+cv.addEventListener('pointermove',e=>{const[x,y]=pt(e),d=cx.getImageData(x,y,1,1).data;setCursor(d[0]+d[1]+d[2]<150)});
 $('undo').onclick=()=>{if(ops.length){redo.push(ops.pop());render(cx,ops);mark()}};
 $('redo').onclick=()=>{if(redo.length){const o=redo.pop();ops.push(o);apply(cx,o);mark()}};
 $('clr').onclick=()=>{if(ops.length){ops.push({t:3,c:0,s:0,p:[0,0]});redo=[];render(cx,ops);mark()}};
-$('go').onclick=()=>{$('dw').textContent=todayWord()[0];render(cx,ops);mark();show('draw')};
+$('go').onclick=()=>{$('dw').textContent=todayWord()[0];render(cx,ops);mark();show('draw');scrollTo(0,0)};
 $('back').onclick=()=>show('home');
 $('fin').onclick=()=>{$('rimg').src=shot(ops);$('pre').hidden=false;$('after').hidden=true;show('res')};
-$('keep').onclick=()=>{show('draw')};
+$('keep').onclick=()=>{show('draw');scrollTo(0,0)};
 
 // ---- save, streak, share
 let saved=null;
 $('sv').onclick=async()=>{const[w,c]=todayWord(),t=today();
  if(await dbGet(t).catch(()=>null))return;
- const e={id:t,word:w,cat:c,ops,img:shot(ops,120),ts:Date.now()};
+ const e={id:t,word:w,lvl:c,ops,img:shot(ops,120),ts:Date.now()};
  try{await dbPut(e)}catch(x){toast('Storage is unavailable, so this wasn’t saved. Use Save PNG.')}
  const g=S.last?dn(t)-dn(S.last):0;
  if(!S.last||g>2||(g==2&&!S.freezes))S.streak=1;else if(g==2){S.freezes--;S.streak++}else if(g==1)S.streak++;
  if(S.streak%7==0&&S.freezes<2)S.freezes++;
  S.best=Math.max(S.best,S.streak);S.last=t;keep();saved=e;ops=[];redo=[];
- $('lnk').value=await link(e);$('pre').hidden=true;$('after').hidden=false;refresh()};
-$('cp').onclick=()=>copy('Can you guess my Daily Doodle? '+$('lnk').value,$('lnk'));
+ $('lnk').value=await link(e);e.url=$('lnk').value;$('pre').hidden=true;$('after').hidden=false;refresh()};
+$('cp').onclick=()=>wa('Can you guess my Daily Doodle? '+$('lnk').value);
 $('png').onclick=()=>saved&&png(saved.ops,'daily-doodle-'+saved.id+'.png');
 
 // ---- home
 async function refresh(){const t=today(),e=await dbGet(t).catch(()=>null);
  $('badge').textContent='Streak '+shown()+' · Freezes '+S.freezes;
- $('todo').hidden=!!e;$('done').hidden=!e;
- if(e){$('dimg').src=shot(e.ops);$('dmeta').textContent='Done for today. Come back tomorrow for a new word.';saved=e}
- else{$('word').textContent=todayWord()[0];$('swap').disabled=S.swap==t;$('swapnote').textContent=S.swap==t?'You’ve used today’s swap.':'You can swap once a day. Swapping never affects your streak.'}}
-$('swap').onclick=()=>{if(ops.length&&!confirmSwap())return;S.swap=today();keep();ops=[];redo=[];refresh()};
-const confirmSwap=()=>false;
-$('dshare').onclick=async()=>{const u=await link(saved);copy('Can you guess my Daily Doodle? '+u)};
+ const pk=!e&&!hasLvl();$('pick').hidden=!pk;$('todo').hidden=!!e||pk;$('done').hidden=!e;
+ if(e){$('dimg').src=shot(e.ops);$('dmeta').textContent='Done for today. Come back tomorrow for a new word.';saved=e;link(e).then(u=>e.url=u)}
+ else if(!pk){$('word').textContent=todayWord()[0];$('lvlbl').textContent='Your '+LV[S.lvl].toLowerCase()+' word today';$('swap').disabled=S.swap==t;$('swapnote').textContent=S.swap==t?'You’ve used today’s swap.':'You can swap once a day. Swapping never affects your streak.'}}
+$('swap').onclick=()=>{S.swap=today();keep();ops=[];redo=[];refresh()};
+document.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>{S.day=today();S.lvl=+b.dataset.l;S.swap='';keep();ops=[];redo=[];refresh()});
+$('dshare').onclick=()=>saved&&saved.url?wa('Can you guess my Daily Doodle? '+saved.url):toast('One moment, then tap again');
 $('dpng').onclick=()=>saved&&png(saved.ops,'daily-doodle-'+saved.id+'.png');
 
 // ---- guess a friend’s drawing
@@ -215,9 +219,9 @@ async function openCode(s){const m=s.match(/d=([\w-]+)/);s=m?m[1]:s.trim();
  $('paste').hidden=true;$('play').hidden=false;show('gs');replay($('gv'),G.o)}
 $('open').onclick=()=>$('code').value.trim()&&openCode($('code').value);
 $('rep').onclick=()=>G&&replay($('gv'),G.o);
-$('hint').onclick=()=>{used=true;$('hint').disabled=true;$('hintout').textContent='Category: '+(CATS[G.c]||'Unknown')};
+$('hint').onclick=()=>{used=true;$('hint').disabled=true;const n=G.n||[];$('hintout').textContent='Hint: '+(LV[G.c]||'Unknown')+' word, '+(n.length==1?'1 word':n.length+' words')+' ('+n.join(' + ')+' letters)'};
 async function check(){if(!G||!$('guess').value.trim())return;tries++;
- if(await hsh($('guess').value)==G.w){const m='I guessed your Daily Doodle in '+tries+(tries==1?' try':' tries')+(used?' and used the category hint.':' with no hints.');
+ if(await hsh($('guess').value)==G.w){const m='I guessed your Daily Doodle in '+tries+(tries==1?' try':' tries')+(used?' and used the hint.':' with no hints.');
   $('gmsg').textContent='Correct! '+m.replace('I guessed your Daily Doodle','You guessed it');$('rtxt').value=m;$('sres').hidden=false}
  else $('gmsg').textContent='Not quite. Try again (guess '+tries+').'}
 $('chk').onclick=check;$('guess').onkeydown=e=>{if(e.key=='Enter')check()};
@@ -229,9 +233,9 @@ async function gallery(){const all=(await dbAll().catch(()=>[])||[]).sort((a,b)=
  $('empty').hidden=!!all.length;const g=$('grid');g.textContent='';
  all.forEach(e=>{const b=document.createElement('button'),i=document.createElement('img'),t=document.createElement('div');i.src=e.img;i.alt=e.word;t.textContent=e.id+' · '+e.word;b.append(i,t);b.onclick=()=>detail(e);g.append(b)})}
 let D=null,armed=false;
-function detail(e){D=e;armed=false;$('ddel').textContent='Delete';$('dd').textContent=e.id;$('dwd').textContent=e.word;$('dlg').hidden=false;replay($('dc'),e.ops)}
+function detail(e){D=e;armed=false;link(e).then(u=>e.url=u);$('ddel').textContent='Delete';$('dd').textContent=e.id;$('dwd').textContent=e.word;$('dlg').hidden=false;replay($('dc'),e.ops)}
 $('drep').onclick=()=>replay($('dc'),D.ops);
-$('dsh').onclick=async()=>copy('Can you guess my Daily Doodle? '+await link(D));
+$('dsh').onclick=()=>D.url?wa('Can you guess my Daily Doodle? '+D.url):toast('One moment, then tap again');
 $('dpg').onclick=()=>png(D.ops,'daily-doodle-'+D.id+'.png');
 $('dx').onclick=()=>{$('dlg').hidden=true;rp++};
 $('ddel').onclick=async()=>{if(!armed){armed=true;$('ddel').textContent='Tap again to delete';return}
