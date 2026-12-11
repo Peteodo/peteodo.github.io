@@ -1,68 +1,89 @@
 <!doctype html>
-<!-- Daily Doodle v0.4 -->
+<!-- Daily Doodle v0.6 -->
 <html lang="en"><head><meta charset="utf-8"><title>Daily Doodle</title>
 <meta name="claude:search" content="Daily Doodle is a draw-and-guess game like Draw Something. Each day you get a secret word, draw it with a pen, eraser, fill bucket and 12 colours, then send a link so a friend can watch the replay and guess it. Drawings, streaks and streak freezes are kept in a local gallery on your device.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e6ecf7;--card:#fff;--ink:#17203a;--mute:#56627f;--acc:#ffcf33;--line:#17203a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1325;--card:#1a2240;--ink:#eef1fb;--mute:#9aa6c8;--line:#eef1fb;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1325;--card:#1a2240;--ink:#eef1fb;--mute:#9aa6c8;--line:#eef1fb;color-scheme:dark}
+:root{--paper:#f4eedf;--sheet:#fffdf5;--ink:#2b2a33;--mute:#6a6573;--acc:#ffd23f;--hi:#2f6fe4;--tape:rgba(255,210,63,.7);--shadow:rgba(43,42,51,.22);
+--wob:255px 14px 225px 14px/14px 225px 14px 255px;--wobs:14px 38px 14px 34px/36px 14px 38px 14px;
+--tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"),radial-gradient(circle,rgba(110,100,80,.30) 1px,transparent 1.4px);
+--hand:'Caveat','Segoe Print','Bradley Hand','Comic Sans MS',cursive;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#25221e;--sheet:#322e28;--ink:#efe9da;--mute:#b5ac9a;--tape:rgba(255,210,63,.4);--shadow:rgba(0,0,0,.45);color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#25221e;--sheet:#322e28;--ink:#efe9da;--mute:#b5ac9a;--tape:rgba(255,210,63,.4);--shadow:rgba(0,0,0,.45);color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 'Bricolage Grotesque',system-ui,sans-serif}
-.wrap{max-width:480px;margin:0 auto;padding:12px 14px 40px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-#top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;color:var(--mute)}#top button{min-height:36px;font-size:13px;padding:4px 10px}
-h1{font-size:24px;font-weight:800;margin:0;letter-spacing:-.02em}
-#badge{font-size:14px;color:var(--mute);text-align:right}
-nav{display:flex;gap:8px;margin-bottom:14px}nav button{flex:1}
-button,.btn{font:inherit;font-weight:800;font-size:15px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 12px;box-shadow:2px 2px 0 var(--line);cursor:pointer;min-height:44px}
-button:active{transform:translate(2px,2px);box-shadow:none}
+body,#dlg{background-color:var(--paper);background-image:var(--tex);background-size:200px 200px,24px 24px}
+body{margin:0;color:var(--ink);font:400 19px/1.35 'Patrick Hand','Segoe Print','Comic Sans MS',cursive,system-ui}
+.wrap{max-width:480px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-bottom:14px}
+h1{font:700 46px/1 var(--hand);margin:0;transform:rotate(-1.5deg)}
+#badge{font:600 22px/1.1 var(--hand);color:var(--mute);text-align:right}
+nav{display:flex;gap:8px;margin-bottom:20px}nav button{flex:1;padding-left:6px;padding-right:6px}
+body.drawing header,body.drawing nav{display:none}
+button,.btn{font:700 22px/1.1 var(--hand);border:2px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:var(--wobs);padding:8px 14px;box-shadow:2px 3px 0 var(--ink);cursor:pointer;min-height:44px}
+button:active{transform:translate(2px,3px);box-shadow:none}
 button:disabled{opacity:.45;cursor:default}
-button.p{background:var(--acc);color:#17203a}
-button[aria-pressed=true],nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
-:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
-.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;box-shadow:4px 4px 0 var(--line);margin-bottom:14px}
-.lbl{color:var(--mute);font-size:14px}
-.big{font-size:46px;font-weight:800;line-height:1.05;letter-spacing:-.03em;margin:4px 0 14px;overflow-wrap:anywhere}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1}
-canvas,.pic{width:100%;aspect-ratio:5/6;background:#fff;border:2px solid var(--line);border-radius:12px;display:block}
+button.p{background:var(--acc);color:#2b2a33;border-color:#2b2a33;box-shadow:2px 3px 0 #2b2a33}
+button[aria-pressed=true],nav button[aria-current=true]{background:var(--ink);color:var(--paper)}
+.ic{width:1.05em;height:1.05em;vertical-align:-.15em;margin-right:5px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.card{position:relative;background:var(--sheet);border:2px solid var(--ink);border-radius:var(--wob);padding:20px 18px 16px;box-shadow:3px 5px 0 var(--shadow);margin-bottom:24px}
+.card::before{content:'';position:absolute;top:-13px;left:50%;width:84px;height:24px;margin-left:-42px;background:var(--tape);transform:rotate(-3deg);box-shadow:0 1px 2px var(--shadow);clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,100% 0,96% 25%,100% 50%,96% 75%,100% 100%,8% 100%,4% 90%,0 100%,3% 50%)}
+#home .card{transform:rotate(-.4deg)}#home .card:nth-of-type(even){transform:rotate(.4deg)}
+.lbl{font:600 24px/1.1 var(--hand);color:var(--mute)}
+.big{font:700 62px/1 var(--hand);margin:6px 0 16px;overflow-wrap:anywhere}
+.big:not(:empty){background:linear-gradient(transparent 64%,rgba(255,210,63,.8) 64% 90%,transparent 90%);display:inline-block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.row>*{flex:1}
+canvas,.pic{width:100%;aspect-ratio:5/6;background:#fff;border:2px solid var(--ink);border-radius:6px;display:block}
 #cv{touch-action:none;cursor:crosshair}
-#pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:10px 0}
-.sw{padding:0;height:44px;border-radius:50%;width:100%;max-width:44px;justify-self:center}
+#pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
+.sw{padding:0;height:44px;border-radius:50%;width:100%;max-width:44px;justify-self:center;border-width:2px}
 .sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
-input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-top:8px}
-#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-#grid button{padding:4px;display:block;text-align:left;font-size:12px;font-weight:500}
-#grid img{width:100%;display:block;border-radius:6px;background:#fff}
-.note{color:var(--mute);font-size:14px;margin:8px 0 0}
-#dlg{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));z-index:5}
+input,textarea{font:inherit;width:100%;padding:10px 12px;border:2px solid var(--ink);border-radius:var(--wobs);background:var(--sheet);color:var(--ink);margin-top:10px}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px}
+#grid button{position:relative;padding:6px 6px 8px;display:block;text-align:left;font:400 15px/1.2 'Patrick Hand',cursive;border-radius:3px;border:1px solid var(--shadow);box-shadow:2px 3px 0 var(--shadow);transform:rotate(-1.4deg)}
+#grid button:nth-child(even){transform:rotate(1.2deg)}
+#grid button::before{content:'';position:absolute;top:-8px;left:50%;width:40px;height:14px;margin-left:-20px;background:var(--tape);transform:rotate(3deg)}
+#grid img{width:100%;display:block;background:#fff;margin-bottom:4px}
+.note{color:var(--mute);font-size:17px;margin:10px 0 0}
+.dz{position:absolute;pointer-events:none;background:currentColor;opacity:.5;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.d-star{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l2.6 6.4 6.9.6-5.2 4.5 1.6 6.8L12 16.8 6.1 20.3l1.6-6.8L2.5 9l6.9-.6z'/%3E%3C/svg%3E")}
+.d-swirl{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12c1-1 2 0 2 1s-1 3-3 3-4-2-4-4 2-5 5-5 6 3 6 6-3 7-7 7'/%3E%3C/svg%3E")}
+.d-arrow{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18c4-9 10-11 17-9m0 0l-4-3m4 3l-3 4'/%3E%3C/svg%3E")}
+.d-heart{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20C5 15 3 11 3 8a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 7-9 12z'/%3E%3C/svg%3E")}
+.d-sun{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 8a4 4 0 1 0 .01 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'/%3E%3C/svg%3E")}
+.d-q{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 8a4 4 0 1 1 6 3c-2 1-2 2-2 4M12 20v.5'/%3E%3C/svg%3E")}
+.d-squig{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6c6-6 10 6 16 0s10 6 16 0 10 6 16 0 10 6 16 0 10 6 16 0 10 6 16 0'/%3E%3C/svg%3E")}
+#dlg{position:fixed;inset:0;overflow:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px));z-index:5}
 #dlg>div{max-width:480px;margin:0 auto}
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:800;z-index:9}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:30px;padding-top:10px;border-top:2px dashed var(--mute);font-size:16px;color:var(--mute)}#top button{min-height:36px;font-size:17px;padding:3px 10px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:var(--wobs);font:700 21px var(--hand);z-index:9}
 [hidden]{display:none!important}
 </style></head>
-<body><div class="wrap">
-<div id="top"><span id="ver"></span><span><button id="xr" hidden>Another word</button> <button id="dbg" aria-pressed="false">Debug: off</button></span></div>
-<header><h1>Daily Doodle</h1><div id="badge"></div></header>
-<nav><button data-go="home">Today</button><button data-go="gl">Gallery</button><button data-go="gs">Guess</button></nav>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z M14 7l3 3"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M4 16l8-9 8 7-5 6H8z M9 12l7 7"/></symbol><symbol id="i-fill" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z M19 14c1 2 2 3 2 4a2 2 0 0 1-4 0c0-1 1-2 2-4z"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 6L3 11l5 5M3 11h11a6 6 0 0 1 0 9h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 6l5 5-5 5M21 11H10a6 6 0 0 0 0 9h3"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 .01 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol><symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 5h16v14H4z M8 15l3-4 3 3 2-2 3 3"/></symbol><symbol id="i-guess" viewBox="0 0 24 24"><path d="M10 4a6 6 0 1 0 .01 0M15 15l6 6"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11l18-8-7 18-3-8z M11 13l10-10"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h11v12H8z M5 16V4h11"/></symbol><symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z"/></symbol><symbol id="i-replay" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/></symbol></defs></svg>
+<div class="wrap">
+<header><h1>Daily Doodle<i class="dz d-squig" style="position:static;display:block;width:150px;height:14px;opacity:.7"></i></h1><div id="badge"></div></header>
+<nav><button data-go="home"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Today</button><button data-go="gl"><svg class="ic" aria-hidden="true"><use href="#i-frame"/></svg>Gallery</button><button data-go="gs"><svg class="ic" aria-hidden="true"><use href="#i-guess"/></svg>Guess</button></nav>
 
 <section id="home">
- <div class="card" id="pick"><div class="lbl">Choose today’s difficulty</div><div class="row"><button data-l="0">Easy</button><button data-l="1">Medium</button><button data-l="2">Hard</button></div><p class="note">Easy is everyday things, medium is trickier things, hard is ideas and phrases. Once you choose, you can swap your word once.</p></div>
- <div class="card" id="todo"><div class="lbl" id="lvlbl">Your word today</div><div class="big" id="word"></div>
-  <div class="row"><button class="p" id="go">Start drawing</button><button id="swap">Swap word</button></div>
+ <div class="card" id="pick"><i class="dz d-star" style="top:-16px;right:14px;width:46px;height:46px;transform:rotate(12deg)"></i><div class="lbl">Choose today’s difficulty</div><div class="row"><button data-l="0">Easy</button><button data-l="1">Medium</button><button data-l="2">Hard</button></div><p class="note">Easy is everyday things, medium is trickier things, hard is ideas and phrases. Once you choose, you can swap your word once.</p></div>
+ <div class="card" id="todo"><i class="dz d-sun" style="top:10px;right:12px;width:46px;height:46px"></i><div class="lbl" id="lvlbl">Your word today</div><div class="big" id="word"></div>
+  <div class="row"><button class="p" id="go"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Start drawing</button><button id="swap"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg>Swap word</button></div>
   <p class="note" id="swapnote">You can swap once a day. Swapping never affects your streak.</p></div>
- <div class="card" id="done" hidden><div class="lbl" id="dmeta"></div><img class="pic" id="dimg" alt="Today’s drawing">
-  <div class="row"><button class="p" id="dshare">Share link</button><button id="dpng">Save PNG</button></div></div>
+ <div class="card" id="done" hidden><i class="dz d-heart" style="top:-14px;right:14px;width:40px;height:40px;transform:rotate(10deg)"></i><div class="lbl" id="dmeta"></div><img class="pic" id="dimg" alt="Today’s drawing">
+  <input id="dlnk" readonly aria-label="Drawing link"><div class="row"><button class="p" id="dshare"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Share link</button><button id="dcopy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button><button id="dpng"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Save PNG</button></div></div>
 </section>
 
 <section id="draw" hidden>
- <div class="card" style="padding:10px"><div class="lbl">Draw</div><div class="big" style="font-size:30px;margin:0 0 8px" id="dw"></div>
+ <div class="card" style="padding:10px"><div class="lbl">Draw</div><div class="big" style="font-size:44px;margin:0 0 8px" id="dw"></div>
   <canvas id="cv" aria-label="Drawing canvas"></canvas>
-  <div class="row" id="tools"><button data-t="0">Pen</button><button data-t="1">Eraser</button><button data-t="2">Fill</button></div>
+  <div class="row" id="tools"><button data-t="0"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>Pen</button><button data-t="1"><svg class="ic" aria-hidden="true"><use href="#i-erase"/></svg>Eraser</button><button data-t="2"><svg class="ic" aria-hidden="true"><use href="#i-fill"/></svg>Fill</button></div>
   <div class="row" id="sizes"><button data-s="0">Thin</button><button data-s="1">Medium</button><button data-s="2">Thick</button></div>
   <div id="pal"></div>
-  <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clr">Clear</button></div>
+  <div class="row"><button id="undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Undo</button><button id="redo"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg>Redo</button><button id="clr"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Clear</button></div>
   <div class="row"><button id="back">Back</button><button class="p" id="fin">Done</button></div></div>
 </section>
 
@@ -70,13 +91,13 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
  <img class="pic" id="rimg" alt="Your drawing">
  <div class="row" id="pre"><button id="keep">Continue drawing</button><button class="p" id="sv">Save to gallery</button></div>
  <div id="after" hidden><p class="note">Saved. Send this link to a friend. If it doesn’t open the game for them, they can paste it into the Guess tab.</p>
-  <input id="lnk" readonly aria-label="Share link"><div class="row"><button class="p" id="cp">Share link</button><button id="png">Save PNG</button></div></div>
+  <input id="lnk" readonly aria-label="Share link"><div class="row"><button class="p" id="cp"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Share link</button><button id="png"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Save PNG</button></div></div>
 </div></section>
 
-<section id="gs" hidden><div class="card">
+<section id="gs" hidden><div class="card"><i class="dz d-q" style="top:-14px;right:14px;width:40px;height:44px;transform:rotate(8deg)"></i>
  <div id="paste"><div class="lbl">Guess a friend’s drawing</div><textarea id="code" rows="3" placeholder="Paste a link or code"></textarea><div class="row"><button class="p" id="open">Open drawing</button></div></div>
  <div id="play" hidden><canvas id="gv" aria-label="Friend’s drawing"></canvas>
-  <div class="row"><button id="rep">Replay</button><button id="hint">Hint</button></div>
+  <div class="row"><button id="rep"><svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Replay</button><button id="hint"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>Hint</button></div>
   <p class="note" id="hintout"></p>
   <input id="guess" placeholder="What is it?" autocomplete="off" aria-label="Your guess"><div class="row"><button class="p" id="chk">Guess (3)</button></div>
   <p id="gmsg" style="font-weight:800"></p>
@@ -84,14 +105,15 @@ input,textarea{font:inherit;width:100%;padding:10px;border:2px solid var(--line)
 </div></section>
 
 <section id="gl" hidden>
- <div class="card"><div id="stats"></div><div class="row"><button id="exp">Export backup</button><label class="btn" style="text-align:center;display:flex;align-items:center;justify-content:center">Import<input type="file" id="imp" accept=".json" hidden></label></div></div>
+ <div class="card"><i class="dz d-star" style="top:-14px;right:16px;width:38px;height:38px;transform:rotate(-10deg)"></i><div id="stats"></div><div class="row"><button id="exp">Export backup</button><label class="btn" style="text-align:center;display:flex;align-items:center;justify-content:center">Import<input type="file" id="imp" accept=".json" hidden></label></div></div>
  <div id="grid"></div><p class="note" id="empty" hidden>No drawings yet. Draw today’s word to start your gallery.</p>
 </section>
+<div id="top"><span id="ver"></span><span><button id="xr" hidden>Another word</button> <button id="dbg" aria-pressed="false">Debug: off</button></span></div>
 </div>
 
-<div id="dlg" hidden><div class="card"><div class="lbl" id="dd"></div><div class="big" style="font-size:32px;margin:0 0 8px" id="dwd"></div>
+<div id="dlg" hidden><div class="card"><div class="lbl" id="dd"></div><div class="big" style="font-size:44px;margin:0 0 8px" id="dwd"></div>
  <canvas id="dc" aria-label="Saved drawing"></canvas>
- <div class="row"><button id="drep">Replay</button><button id="dsh">Share link</button><button id="dpg">Save PNG</button></div>
+ <input id="dlk" readonly aria-label="Drawing link"><div class="row"><button id="drep"><svg class="ic" aria-hidden="true"><use href="#i-replay"/></svg>Replay</button><button id="dsh"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Share link</button><button id="dcp"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button><button id="dpg"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Save PNG</button></div>
  <div class="row"><button id="ddel">Delete</button><button class="p" id="dx">Close</button></div></div></div>
 <div id="toast" hidden></div>
 
@@ -152,6 +174,7 @@ async function link(e){const h=await hsh(e.word),j=JSON.stringify({w:h,a:b64(xor
 async function unpack(s){const j=JSON.parse(new TextDecoder().decode(await pipe(unb64(s),DecompressionStream)));j.o=dec(j.o);return j}
 
 // ---- helpers
+async function cpy(t,el){if(!t){toast('One moment, then tap again');return}try{await navigator.clipboard.writeText(t);toast('Link copied')}catch(e){el.select();toast('Select the link and copy it')}}
 function wa(t){const u='https://wa.me/?text='+encodeURIComponent(t);if(!window.open(u,'_blank'))location.href=u}
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2200)}
 async function copy(t,el){if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name=='AbortError')return}}
@@ -160,8 +183,9 @@ async function saveFile(name,data){let d=null;try{d=await window.claude?.use('do
  if(d){try{await d.save({filename:name,data})}catch(e){}return}
  const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;a.click()}
 async function png(ops,name){const c=document.createElement('canvas');c.width=W;c.height=H;render(c.getContext('2d'),ops);saveFile(name,await new Promise(r=>c.toBlob(r)))}
+const up=()=>{scrollTo(0,0);requestAnimationFrame(()=>{scrollTo(0,0);$('draw').scrollIntoView({block:'start'})})};
 const SEC=['home','draw','res','gs','gl'];
-function show(id){SEC.forEach(s=>$(s).hidden=s!=id);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go==id))}
+function show(id){document.body.classList.toggle('drawing',id=='draw');SEC.forEach(s=>$(s).hidden=s!=id);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go==id))}
 
 // ---- drawing screen
 const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});cv.width=W;cv.height=H;
@@ -185,10 +209,10 @@ cv.addEventListener('pointermove',e=>{const[x,y]=pt(e),d=cx.getImageData(x,y,1,1
 $('undo').onclick=()=>{if(ops.length){redo.push(ops.pop());render(cx,ops);mark()}};
 $('redo').onclick=()=>{if(redo.length){const o=redo.pop();ops.push(o);apply(cx,o);mark()}};
 $('clr').onclick=()=>{if(ops.length){ops.push({t:3,c:0,s:0,p:[0,0]});redo=[];render(cx,ops);mark()}};
-$('go').onclick=()=>{$('dw').textContent=todayWord()[0];render(cx,ops);mark();show('draw');scrollTo(0,0)};
+$('go').onclick=()=>{$('dw').textContent=todayWord()[0];render(cx,ops);mark();show('draw');up()};
 $('back').onclick=()=>show('home');
 $('fin').onclick=()=>{$('rimg').src=shot(ops);$('pre').hidden=false;$('after').hidden=true;show('res')};
-$('keep').onclick=()=>{show('draw');scrollTo(0,0)};
+$('keep').onclick=()=>{show('draw');up()};
 
 // ---- save, streak, share
 let saved=null;
@@ -209,11 +233,12 @@ let homeE=null;
 async function refresh(){const t=today(),e=S.xr?null:await dbGet(t).catch(()=>null);homeE=e;
  $('badge').textContent='Streak '+shown()+' · Freezes '+S.freezes;
  const pk=!e&&!hasLvl();$('pick').hidden=!pk;$('todo').hidden=!!e||pk;$('done').hidden=!e;
- if(e){$('dimg').src=shot(e.ops);$('dmeta').textContent='Done for today. Come back tomorrow for a new word.';link(e).then(u=>e.url=u)}
+ if(e){$('dimg').src=shot(e.ops);$('dmeta').textContent='Done for today. Come back tomorrow for a new word.';$('dlnk').value='';link(e).then(u=>{e.url=u;$('dlnk').value=u})}
  else if(!pk){$('word').textContent=todayWord()[0];$('lvlbl').textContent=S.xr?'Extra '+LV[S.lvl].toLowerCase()+' word (debug)':'Your '+LV[S.lvl].toLowerCase()+' word today';$('swap').disabled=S.swap==t;$('swapnote').textContent=S.swap==t?'You’ve used today’s swap.':'You can swap once a day. Swapping never affects your streak.'}}
 $('swap').onclick=()=>{S.swap=today();keep();ops=[];redo=[];refresh()};
 document.querySelectorAll('#pick button').forEach(b=>b.onclick=()=>{S.day=today();S.lvl=+b.dataset.l;S.swap='';keep();ops=[];redo=[];refresh()});
 $('dshare').onclick=()=>homeE&&homeE.url?wa('Can you guess my Daily Doodle? '+homeE.url):toast('One moment, then tap again');
+$('dcopy').onclick=()=>cpy(homeE&&homeE.url,$('dlnk'));
 $('dpng').onclick=()=>homeE&&png(homeE.ops,'daily-doodle-'+homeE.id+'.png');
 
 // ---- guess a friend’s drawing
@@ -230,22 +255,27 @@ async function check(){if(!G)return;
  if(left<=0){const w=G.a?unxor(G.a,G.w):null;$('gmsg').textContent=w?'The answer was: '+w:'Out of guesses.';$('chk').disabled=true;return}
  if(!$('guess').value.trim())return;tries++;left--;
  if(await hsh($('guess').value)==G.w){const m='I guessed your Daily Doodle in '+tries+(tries==1?' try':' tries')+(used?' and used the hint.':' with no hints.');
-  $('gmsg').textContent='Correct! '+m.replace('I guessed your Daily Doodle','You guessed it');$('rtxt').value=m;$('sres').hidden=false;$('chk').disabled=true;$('guess').disabled=true}
+  $('gmsg').textContent='Correct! '+m.replace('I guessed your Daily Doodle','You guessed it');$('rtxt').value=m;$('sres').hidden=false;$('chk').disabled=true;$('guess').disabled=true;confetti()}
  else if(left>0){$('gmsg').textContent='Not quite. '+left+(left==1?' guess left.':' guesses left.');$('chk').textContent='Guess ('+left+')';$('guess').value='';$('guess').focus()}
  else{$('gmsg').textContent='Out of guesses.';$('chk').textContent='Reveal answer';$('guess').disabled=true;
   const m='I couldn’t guess your Daily Doodle in 3 tries'+(used?', even with the hint.':'.');$('rtxt').value=m;$('sres').hidden=false}}
 $('chk').onclick=check;$('guess').onkeydown=e=>{if(e.key=='Enter')check()};
 $('rsend').onclick=()=>copy($('rtxt').value,$('rtxt'));
 
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20';c.width=innerWidth;c.height=innerHeight;document.body.append(c);
+ const x=c.getContext('2d'),P=[];for(let i=0;i<160;i++)P.push({x:c.width/2+(Math.random()-.5)*80,y:c.height*.55,vx:(Math.random()-.5)*16,vy:-Math.random()*16-6,s:6+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,k:PAL[5+i%7]});
+ let f=0;const t=()=>{x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.k;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++f<150)requestAnimationFrame(t);else c.remove()};t()}
 // ---- gallery
 async function gallery(){const all=(await dbAll().catch(()=>[])||[]).sort((a,b)=>b.id.localeCompare(a.id));
  $('stats').textContent=all.length+' drawing'+(all.length==1?'':'s')+' · Current streak '+shown()+' · Best streak '+S.best;
  $('empty').hidden=!!all.length;const g=$('grid');g.textContent='';
  all.forEach(e=>{const b=document.createElement('button'),i=document.createElement('img'),t=document.createElement('div');i.src=e.img;i.alt=e.word;t.textContent=e.id.slice(0,10)+' · '+e.word+(e.debug?' (extra)':'');b.append(i,t);b.onclick=()=>detail(e);g.append(b)})}
 let D=null,armed=false;
-function detail(e){D=e;armed=false;link(e).then(u=>e.url=u);$('ddel').textContent='Delete';$('dd').textContent=e.id.slice(0,10)+(e.debug?' (extra)':'');$('dwd').textContent=e.word;$('dlg').hidden=false;replay($('dc'),e.ops)}
+function detail(e){D=e;armed=false;$('dlk').value='';link(e).then(u=>{e.url=u;if(D===e)$('dlk').value=u});$('ddel').textContent='Delete';$('dd').textContent=e.id.slice(0,10)+(e.debug?' (extra)':'');$('dwd').textContent=e.word;$('dlg').hidden=false;replay($('dc'),e.ops)}
 $('drep').onclick=()=>replay($('dc'),D.ops);
 $('dsh').onclick=()=>D.url?wa('Can you guess my Daily Doodle? '+D.url):toast('One moment, then tap again');
+$('dcp').onclick=()=>cpy(D&&D.url,$('dlk'));
 $('dpg').onclick=()=>png(D.ops,'daily-doodle-'+D.id+'.png');
 $('dx').onclick=()=>{$('dlg').hidden=true;rp++};
 $('ddel').onclick=async()=>{if(!armed){armed=true;$('ddel').textContent='Tap again to delete';return}
@@ -255,10 +285,10 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=J
  for(const d of j.drawings||[])await dbPut(d);if(j.state&&j.state.seed){S=Object.assign(S,j.state);keep();mix()}toast('Backup imported');gallery();refresh()}catch(x){toast('That file isn’t a Daily Doodle backup')}};
 
 // ---- version and debug
-const VER='0.4';$('ver').textContent='Daily Doodle v'+VER;
+const VER='0.6';$('ver').textContent='Daily Doodle v'+VER;
 function dbgUI(){$('dbg').setAttribute('aria-pressed',S.debug);$('dbg').textContent='Debug: '+(S.debug?'on':'off');$('xr').hidden=!S.debug}
 $('dbg').onclick=()=>{S.debug=!S.debug;if(!S.debug)S.xr=false;keep();dbgUI();refresh()};
-$('xr').onclick=()=>{S.xr=true;S.x++;S.day='';S.swap='';keep();ops=[];redo=[];refresh();show('home')};
+$('xr').onclick=()=>{S.xr=true;S.x++;S.day='';S.swap='';keep();ops=[];redo=[];refresh();show('home');scrollTo(0,0)};
 dbgUI();
 // ---- nav and start
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{const g=b.dataset.go;
