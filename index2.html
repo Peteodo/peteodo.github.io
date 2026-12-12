@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duplicates — Categorized HTML Index</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+      --pill-bg: #1e293b;
+      --pill-active: #38bdf8;
+      --pill-active-text: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 2rem;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    input[type="search"] {
+      flex: 1 1 280px;
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="search"]:focus {
+      border-color: var(--accent);
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .pill {
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill-bg);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--accent);
+    }
+
+    .pill.active {
+      background: var(--pill-active);
+      color: var(--pill-active-text);
+      border-color: var(--pill-active);
+      font-weight: 600;
+    }
+
+    .category-section {
+      margin-bottom: 2.25rem;
+    }
+
+    .category-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .category-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .category-count {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 0.85rem;
+    }
+
+    a.tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.35rem;
+      padding: 0.9rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    a.tile:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .filename {
+      font-weight: 600;
+      word-break: break-word;
+      color: var(--accent);
+    }
+
+    .meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 2rem 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Duplicates HTML Index</h1>
+      <p class="subtitle">Grouped directory of the HTML files in <code>Duplicates</code>.</p>
+    </header>
+
+    <div class="controls">
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Search files by name..." aria-label="Search files by name" />
+        <span id="count" class="count"></span>
+      </div>
+      <div id="filters" class="filters"></div>
+    </div>
+
+    <main id="content"></main>
+  </div>
+
+  <script>
+    const categories = [
+      {
+        name: "MNF & Football Dashboards",
+        files: [
+          { name: "mnfbalancer.html", size: "41.2 KB" },
+          { name: "wc2026.html", size: "37.3 KB" },
+          { name: "footballprototype.html", size: "34.2 KB" },
+          { name: "MNF_Stats_Dashboard_S11Archive.html", size: "19.7 KB" },
+          { name: "MNFS12_fantasypick.html", size: "17.9 KB" },
+          { name: "MNF_Stats_Dashboard_Live.html", size: "17.5 KB" },
+          { name: "MNFFantasyDashboardLive.html", size: "17.0 KB" },
+          { name: "MNFDashboard.html", size: "13.1 KB" },
+          { name: "MNF_Match_Report_Cast.html", size: "12.5 KB" }
+        ]
+      },
+      {
+        name: "Clicker & Arcade Games",
+        files: [
+          { name: "nflfootyclicker.html", size: "128 KB" },
+          { name: "tennisx.html", size: "121 KB" },
+          { name: "the_mob.html", size: "100 KB" },
+          { name: "gridironclicker.html", size: "98.6 KB" },
+          { name: "2dfootyclicker.html", size: "98.5 KB" },
+          { name: "2dlunarclicker.html", size: "72.6 KB" },
+          { name: "lunarclicker.html", size: "68.1 KB" },
+          { name: "dicetowers.html", size: "25.4 KB" },
+          { name: "bird.html", size: "9.81 KB" }
+        ]
+      },
+      {
+        name: "Party & Social Games",
+        files: [
+          { name: "pocketparty.html", size: "65.6 KB" },
+          { name: "sofaparty.html", size: "51.2 KB" },
+          { name: "10anddoneselect.html", size: "42.1 KB" },
+          { name: "familybingo.html", size: "27.1 KB" }
+        ]
+      },
+      {
+        name: "Life Stats & Happiness Trackers",
+        files: [
+          { name: "2026_life_stats.html", size: "111 KB" },
+          { name: "mario-life-dashboard.html", size: "97.6 KB" },
+          { name: "2024_life_stats.html", size: "74.0 KB" },
+          { name: "2025_life_stats.html", size: "72.1 KB" },
+          { name: "happiness_index_teen.html", size: "48.0 KB" },
+          { name: "happiness_index_mano.html", size: "44.4 KB" },
+          { name: "happiness_index.html", size: "42.9 KB" },
+          { name: "joy.html", size: "21.2 KB" }
+        ]
+      },
+      {
+        name: "Finance & Stocks",
+        files: [
+          { name: "stock_mario.html", size: "50.9 KB" },
+          { name: "spendingdashboard.html", size: "49.0 KB" },
+          { name: "stock.html", size: "44.8 KB" }
+        ]
+      },
+      {
+        name: "Productivity, Creative & Site Pages",
+        files: [
+          { name: "doodle.html", size: "68.6 KB" },
+          { name: "byobook.html", size: "55.8 KB" },
+          { name: "photoshare.html", size: "36.7 KB" },
+          { name: "jam.html", size: "32.1 KB" },
+          { name: "hilt.html", size: "27.0 KB" },
+          { name: "index.html", size: "25.8 KB" },
+          { name: "todo.html", size: "24.5 KB" },
+          { name: "todolist.html", size: "18.1 KB" },
+          { name: "about.html", size: "10.0 KB" }
+        ]
+      }
+    ];
+
+    const content = document.getElementById("content");
+    const search = document.getElementById("search");
+    const count = document.getElementById("count");
+    const filters = document.getElementById("filters");
+
+    let activeCategory = "All";
+
+    const totalFiles = categories.reduce((sum, cat) => sum + cat.files.length, 0);
+
+    function renderFilters() {
+      const names = ["All", ...categories.map((c) => c.name)];
+      filters.innerHTML = "";
+      names.forEach((name) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill" + (activeCategory === name ? " active" : "");
+        btn.textContent = name;
+        btn.addEventListener("click", () => {
+          activeCategory = name;
+          renderFilters();
+          render();
+        });
+        filters.appendChild(btn);
+      });
+    }
+
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      content.innerHTML = "";
+      let shown = 0;
+
+      categories.forEach((cat) => {
+        if (activeCategory !== "All" && activeCategory !== cat.name) return;
+
+        const matched = cat.files.filter((f) => f.name.toLowerCase().includes(q));
+        if (matched.length === 0) return;
+
+        shown += matched.length;
+
+        const section = document.createElement("section");
+        section.className = "category-section";
+
+        section.innerHTML = `
+          <div class="category-header">
+            <h2 class="category-title">${cat.name}</h2>
+            <span class="category-count">${matched.length} ${matched.length === 1 ? "file" : "files"}</span>
+          </div>
+        `;
+
+        const grid = document.createElement("div");
+        grid.className = "grid";
+
+        matched.forEach((file) => {
+          const link = document.createElement("a");
+          link.className = "tile";
+          link.href = encodeURI(file.name);
+          link.innerHTML = `
+            <span class="filename">${file.name}</span>
+            <span class="meta">${file.size}</span>
+          `;
+          grid.appendChild(link);
+        });
+
+        section.appendChild(grid);
+        content.appendChild(section);
+      });
+
+      if (shown === 0) {
+        content.innerHTML = `<p class="empty">No matching HTML files found.</p>`;
+      }
+
+      count.textContent = `Showing ${shown} of ${totalFiles} files`;
+    }
+
+    search.addEventListener("input", render);
+
+    renderFilters();
+    render();
+  </script>
+</body>
+</html>
