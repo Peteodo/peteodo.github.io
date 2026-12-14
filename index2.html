@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Duplicates — Categorized HTML Index</title>
+  <title>Duplicates — Master HTML Index</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -17,13 +17,7 @@
       --pill-active: #38bdf8;
       --pill-active-text: #0f172a;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
@@ -31,40 +25,12 @@
       line-height: 1.5;
       padding: 2rem 1rem 4rem;
     }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
-
-    header {
-      margin-bottom: 1.5rem;
-    }
-
-    h1 {
-      font-size: 1.75rem;
-      margin-bottom: 0.35rem;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
-
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-      margin-bottom: 2rem;
-    }
-
-    .search-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-    }
-
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { margin-bottom: 1.5rem; }
+    h1 { font-size: 1.75rem; margin-bottom: 0.35rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; }
+    .controls { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 2rem; }
+    .search-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
     input[type="search"] {
       flex: 1 1 280px;
       padding: 0.65rem 0.9rem;
@@ -75,22 +41,9 @@
       font-size: 0.95rem;
       outline: none;
     }
-
-    input[type="search"]:focus {
-      border-color: var(--accent);
-    }
-
-    .count {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
+    input[type="search"]:focus { border-color: var(--accent); }
+    .count { color: var(--muted); font-size: 0.9rem; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .pill {
       padding: 0.4rem 0.85rem;
       border-radius: 999px;
@@ -101,22 +54,14 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-
-    .pill:hover {
-      border-color: var(--accent);
-    }
-
+    .pill:hover { border-color: var(--accent); }
     .pill.active {
       background: var(--pill-active);
       color: var(--pill-active-text);
       border-color: var(--pill-active);
       font-weight: 600;
     }
-
-    .category-section {
-      margin-bottom: 2.25rem;
-    }
-
+    .category-section { margin-bottom: 2.25rem; }
     .category-header {
       display: flex;
       align-items: baseline;
@@ -125,24 +70,13 @@
       padding-bottom: 0.45rem;
       margin-bottom: 1rem;
     }
-
-    .category-title {
-      font-size: 1.15rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .category-count {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
+    .category-title { font-size: 1.15rem; font-weight: 600; color: var(--text); }
+    .category-count { font-size: 0.85rem; color: var(--muted); }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
       gap: 0.85rem;
     }
-
     a.tile {
       display: flex;
       flex-direction: column;
@@ -156,38 +90,23 @@
       text-decoration: none;
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
     }
-
     a.tile:hover {
       background: var(--card-hover);
       border-color: var(--accent);
       transform: translateY(-1px);
     }
-
-    .filename {
-      font-weight: 600;
-      word-break: break-word;
-      color: var(--accent);
-    }
-
-    .meta {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .empty {
-      color: var(--muted);
-      padding: 2rem 0;
-      text-align: center;
-    }
+    .filename { font-weight: 600; word-break: break-word; color: var(--accent); }
+    .meta { font-size: 0.8rem; color: var(--muted); }
+    .desc { font-size: 0.82rem; color: var(--muted); line-height: 1.4; word-break: break-word; }
+    .empty { color: var(--muted); padding: 2rem 0; text-align: center; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Duplicates HTML Index</h1>
-      <p class="subtitle">Grouped directory of the HTML files in <code>Duplicates</code>.</p>
+      <p class="subtitle">Master directory of HTML files.</p>
     </header>
-
     <div class="controls">
       <div class="search-row">
         <input id="search" type="search" placeholder="Search files by name..." aria-label="Search files by name" />
@@ -195,94 +114,309 @@
       </div>
       <div id="filters" class="filters"></div>
     </div>
-
     <main id="content"></main>
   </div>
-
   <script>
     const categories = [
+  {
+    "name": "Party & Social Games",
+    "files": [
       {
-        name: "MNF & Football Dashboards",
-        files: [
-          { name: "mnfbalancer.html", size: "41.2 KB" },
-          { name: "wc2026.html", size: "37.3 KB" },
-          { name: "footballprototype.html", size: "34.2 KB" },
-          { name: "MNF_Stats_Dashboard_S11Archive.html", size: "19.7 KB" },
-          { name: "MNFS12_fantasypick.html", size: "17.9 KB" },
-          { name: "MNF_Stats_Dashboard_Live.html", size: "17.5 KB" },
-          { name: "MNFFantasyDashboardLive.html", size: "17.0 KB" },
-          { name: "MNFDashboard.html", size: "13.1 KB" },
-          { name: "MNF_Match_Report_Cast.html", size: "12.5 KB" }
-        ]
+        "name": "Daily Doodle",
+        "size": "68.6 KB",
+        "href": "doodle.html",
+        "desc": "I one Prompt a day Doodle game designed for people how love to draw"
       },
       {
-        name: "Clicker & Arcade Games",
-        files: [
-          { name: "nflfootyclicker.html", size: "128 KB" },
-          { name: "tennisx.html", size: "121 KB" },
-          { name: "the_mob.html", size: "100 KB" },
-          { name: "gridironclicker.html", size: "98.6 KB" },
-          { name: "2dfootyclicker.html", size: "98.5 KB" },
-          { name: "2dlunarclicker.html", size: "72.6 KB" },
-          { name: "lunarclicker.html", size: "68.1 KB" },
-          { name: "dicetowers.html", size: "25.4 KB" },
-          { name: "bird.html", size: "9.81 KB" }
-        ]
+        "name": "You Got The Part",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/part.html",
+        "desc": "An audition based party game where the best performance wins!"
       },
       {
-        name: "Party & Social Games",
-        files: [
-          { name: "pocketparty.html", size: "65.6 KB" },
-          { name: "sofaparty.html", size: "51.2 KB" },
-          { name: "10anddoneselect.html", size: "42.1 KB" },
-          { name: "familybingo.html", size: "27.1 KB" }
-        ]
+        "name": "PhotoShare",
+        "size": "36.7 KB",
+        "href": "photoshare.html",
+        "desc": "Unleash the power of your photo roll with this party game"
       },
       {
-        name: "Life Stats & Happiness Trackers",
-        files: [
-          { name: "2026_life_stats.html", size: "111 KB" },
-          { name: "mario-life-dashboard.html", size: "97.6 KB" },
-          { name: "2024_life_stats.html", size: "74.0 KB" },
-          { name: "2025_life_stats.html", size: "72.1 KB" },
-          { name: "happiness_index_teen.html", size: "48.0 KB" },
-          { name: "happiness_index_mano.html", size: "44.4 KB" },
-          { name: "happiness_index.html", size: "42.9 KB" },
-          { name: "joy.html", size: "21.2 KB" }
-        ]
+        "name": "Family Bingo",
+        "size": "27.1 KB",
+        "href": "familybingo.html",
+        "desc": "A game to play with your nearest and dearest"
       },
       {
-        name: "Finance & Stocks",
-        files: [
-          { name: "stock_mario.html", size: "50.9 KB" },
-          { name: "spendingdashboard.html", size: "49.0 KB" },
-          { name: "stock.html", size: "44.8 KB" }
-        ]
-      },
-      {
-        name: "Productivity, Creative & Site Pages",
-        files: [
-          { name: "doodle.html", size: "68.6 KB" },
-          { name: "byobook.html", size: "55.8 KB" },
-          { name: "photoshare.html", size: "36.7 KB" },
-          { name: "jam.html", size: "32.1 KB" },
-          { name: "hilt.html", size: "27.0 KB" },
-          { name: "index.html", size: "25.8 KB" },
-          { name: "todo.html", size: "24.5 KB" },
-          { name: "todolist.html", size: "18.1 KB" },
-          { name: "about.html", size: "10.0 KB" }
-        ]
+        "name": "Pocket Party",
+        "size": "65.6 KB",
+        "href": "pocketparty.html",
+        "desc": "3 classic games in your pocket for some fun with friends"
       }
-    ];
-
+    ]
+  },
+  {
+    "name": "Clicker Games",
+    "files": [
+      {
+        "name": "2D NFL Clicker",
+        "size": "128 KB",
+        "href": "nflfootyclicker.html",
+        "desc": "Click your way to Superbowl Glory - 2D Style!"
+      },
+      {
+        "name": "2D Football Clicker",
+        "size": "98.5 KB",
+        "href": "2dfootyclicker.html",
+        "desc": "Click your way to Football Glory - 2D Style"
+      },
+      {
+        "name": "2D Lunar Clicker",
+        "size": "72.6 KB",
+        "href": "2dlunarclicker.html",
+        "desc": "Click your way to the Moon in the ultimate Space Race - 2D Style!"
+      },
+      {
+        "name": "NFL Clicker",
+        "size": "98.6 KB",
+        "href": "gridironclicker.html",
+        "desc": "Click your way to Superbowl Glory"
+      },
+      {
+        "name": "Lunar Clicker",
+        "size": "68.1 KB",
+        "href": "lunarclicker.html",
+        "desc": "Click your way to the Moon in the ultimate Space Race"
+      },
+      {
+        "name": "Football Clicker",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/footyclicker.html",
+        "desc": "Click your way to Football Glory- Menu Style"
+      },
+      {
+        "name": "Footy Clicker Prototype",
+        "size": "34.2 KB",
+        "href": "footballprototype.html",
+        "desc": "A test to have a gameplay element to the clicking games"
+      }
+    ]
+  },
+  {
+    "name": "Board Game Games",
+    "files": [
+      {
+        "name": "Dice Towers Rules",
+        "size": "25.4 KB",
+        "href": "dicetowers.html",
+        "desc": "The rules to the new Dice stacking game - Dice Towers"
+      },
+      {
+        "name": "The Mob (prototype)",
+        "size": "100 KB",
+        "href": "the_mob.html",
+        "desc": "A Digital version of the future hit board game - The Mob"
+      },
+      {
+        "name": "Bring Your Own Book",
+        "size": "55.8 KB",
+        "href": "byobook.html",
+        "desc": "A Digital version of the Bring Your Own Book board game"
+      },
+      {
+        "name": "Hilt",
+        "size": "27.0 KB",
+        "href": "hilt.html",
+        "desc": "A Digital version of the Hilt board game"
+      }
+    ]
+  },
+  {
+    "name": "Apps, Games and Stuff",
+    "files": [
+      {
+        "name": "Bird",
+        "size": "9.81 KB",
+        "href": "bird.html",
+        "desc": "The ultimate relaxing bird spotting experience"
+      },
+      {
+        "name": "Joy",
+        "size": "21.2 KB",
+        "href": "joy.html",
+        "desc": "An experience to focus on the joy you are bringing with your mission"
+      },
+      {
+        "name": "Tennis Simulator",
+        "size": "121 KB",
+        "href": "tennisx.html",
+        "desc": "A simulator / model that plays out classic tennis matches"
+      },
+      {
+        "name": "Cricket Simulator",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/cricket.html",
+        "desc": "A Cricket game that simulates and models"
+      },
+      {
+        "name": "10 and Done Fantasy",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/10-and-done.html",
+        "desc": "A Fantasy football experience without the commitment"
+      }
+    ]
+  },
+  {
+    "name": "Life Stats & Happiness Trackers",
+    "files": [
+      {
+        "name": "2026 Life Tracker",
+        "size": "111 KB",
+        "href": "2026_life_stats.html",
+        "desc": "What I've been up to in 2026"
+      },
+      {
+        "name": "2025 Life Tracker",
+        "size": "72.1 KB",
+        "href": "2025_life_stats.html",
+        "desc": "What I've been up to in 2025"
+      },
+      {
+        "name": "2024 Life Tracker",
+        "size": "74.0 KB",
+        "href": "2024_life_stats.html",
+        "desc": "What I was up to in 2024"
+      },
+      {
+        "name": "Happiness Index - Teen edition",
+        "size": "48.0 KB",
+        "href": "happiness_index_teen.html",
+        "desc": "Want to check out if youre happy - if you're a teen?"
+      },
+      {
+        "name": "Happiness Index",
+        "size": "42.9 KB",
+        "href": "happiness_index.html",
+        "desc": "Want to check out if youre happy?"
+      },
+      {
+        "name": "What's My Jam",
+        "size": "32.1 KB",
+        "href": "jam.html",
+        "desc": "Families account of their favourite Jams"
+      },
+      {
+        "name": "Life Tracker - Mario Style",
+        "size": "97.6 KB",
+        "href": "mario-life-dashboard.html",
+        "desc": "What I've been up to in 2026"
+      },
+      {
+        "name": "World Cup 2026 Watch",
+        "size": "37.3 KB",
+        "href": "wc2026.html",
+        "desc": "What were the best games of the 2026 World Cup - here you go.."
+      }
+    ]
+  },
+  {
+    "name": "MNF Dashboards & Tools",
+    "files": [
+      {
+        "name": "MNF Stats Dashboard",
+        "size": "17.5 KB",
+        "href": "MNF_Stats_Dashboard_Live.html",
+        "desc": "MNF Season 12 In progress stats"
+      },
+      {
+        "name": "MNF Fantasy Dashboard",
+        "size": "17.0 KB",
+        "href": "MNFFantasyDashboardLive.html",
+        "desc": "MNF Season 12 Fantasy points In progress"
+      },
+      {
+        "name": "MNF Team Balancer tool",
+        "size": "41.2 KB",
+        "href": "mnfbalancer.html",
+        "desc": "The gateway to making balanced teams for MNF"
+      },
+      {
+        "name": "MNF Fantasy PIcks Tool",
+        "size": "17.9 KB",
+        "href": "MNFS12_fantasypick.html",
+        "desc": "A tool to help with the selecting of MNF Fantasy teams for Season 12"
+      },
+      {
+        "name": "MNF S11 Podcasts",
+        "size": "12.5 KB",
+        "href": "MNF_Match_Report_Cast.html",
+        "desc": "Season 11 summary podcasts"
+      },
+      {
+        "name": "MNF Stats Dashboard S11",
+        "size": "19.7 KB",
+        "href": "MNF_Stats_Dashboard_S11Archive.html",
+        "desc": "Archive of all the stats from MNF Season 11"
+      }
+    ]
+  },
+  {
+    "name": "Finance & Stocks",
+    "files": [
+      {
+        "name": "Spending Dashboard Tool",
+        "size": "49.0 KB",
+        "href": "spendingdashboard.html",
+        "desc": "A Tool to help you track your spending"
+      },
+      {
+        "name": "Stock Info",
+        "size": "44.8 KB",
+        "href": "stock.html",
+        "desc": "A view of some stocks that have had an up and down 2026"
+      },
+      {
+        "name": "Stock Info - Mario Styled",
+        "size": "50.9 KB",
+        "href": "stock_mario.html",
+        "desc": "A MArio themed view of some stocks that have had an up and down 2026"
+      }
+    ]
+  },
+  {
+    "name": "Other",
+    "files": [
+      {
+        "name": "A To Do list",
+        "size": "18.1 KB",
+        "href": "todolist.html",
+        "desc": "Some To Do things"
+      },
+      {
+        "name": "To Do list",
+        "size": "24.5 KB",
+        "href": "todo.html",
+        "desc": "Other To Do things"
+      },
+      {
+        "name": "About",
+        "size": "10.0 KB",
+        "href": "about.html",
+        "desc": "Some info on me"
+      }
+    ]
+  }
+];
     const content = document.getElementById("content");
     const search = document.getElementById("search");
     const count = document.getElementById("count");
     const filters = document.getElementById("filters");
-
     let activeCategory = "All";
-
     const totalFiles = categories.reduce((sum, cat) => sum + cat.files.length, 0);
+
+    function resolveHref(file) {
+      if (file.href) return file.href;
+      if (/^https?:///i.test(file.name)) return file.name;
+      return encodeURI(file.name);
+    }
 
     function renderFilters() {
       const names = ["All", ...categories.map((c) => c.name)];
@@ -308,49 +442,69 @@
 
       categories.forEach((cat) => {
         if (activeCategory !== "All" && activeCategory !== cat.name) return;
-
-        const matched = cat.files.filter((f) => f.name.toLowerCase().includes(q));
+        const matched = cat.files.filter(
+          (f) =>
+            f.name.toLowerCase().includes(q) ||
+            (f.desc && f.desc.toLowerCase().includes(q)) ||
+            (f.href && f.href.toLowerCase().includes(q)) ||
+            (f.size && f.size.toLowerCase().includes(q))
+        );
         if (matched.length === 0) return;
-
         shown += matched.length;
 
         const section = document.createElement("section");
         section.className = "category-section";
 
-        section.innerHTML = `
-          <div class="category-header">
-            <h2 class="category-title">${cat.name}</h2>
-            <span class="category-count">${matched.length} ${matched.length === 1 ? "file" : "files"}</span>
-          </div>
-        `;
+        const header = document.createElement("div");
+        header.className = "category-header";
+        const h2 = document.createElement("h2");
+        h2.className = "category-title";
+        h2.textContent = cat.name;
+        const cSpan = document.createElement("span");
+        cSpan.className = "category-count";
+        cSpan.textContent = matched.length + (matched.length === 1 ? " file" : " files");
+        header.append(h2, cSpan);
 
         const grid = document.createElement("div");
         grid.className = "grid";
 
         matched.forEach((file) => {
+          const href = resolveHref(file);
           const link = document.createElement("a");
           link.className = "tile";
-          link.href = encodeURI(file.name);
-          link.innerHTML = `
-            <span class="filename">${file.name}</span>
-            <span class="meta">${file.size}</span>
-          `;
+          link.href = href;
+          if (/^https?:///i.test(href)) {
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          }
+          const fn = document.createElement("span");
+          fn.className = "filename";
+          fn.textContent = file.name;
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = file.size || "";
+          if (file.desc) {
+            const ds = document.createElement("span");
+            ds.className = "desc";
+            ds.textContent = file.desc;
+            link.append(fn, ds, meta);
+          } else {
+            link.append(fn, meta);
+          }
           grid.appendChild(link);
         });
 
-        section.appendChild(grid);
+        section.append(header, grid);
         content.appendChild(section);
       });
 
       if (shown === 0) {
-        content.innerHTML = `<p class="empty">No matching HTML files found.</p>`;
+        content.innerHTML = '<p class="empty">No matching HTML files found.</p>';
       }
-
-      count.textContent = `Showing ${shown} of ${totalFiles} files`;
+      count.textContent = "Showing " + shown + " of " + totalFiles + " files";
     }
 
     search.addEventListener("input", render);
-
     renderFilters();
     render();
   </script>
