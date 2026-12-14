@@ -414,7 +414,7 @@
 
     function resolveHref(file) {
       if (file.href) return file.href;
-      if (/^https?:///i.test(file.name)) return file.name;
+      if (/^https?:\/\//i.test(file.name)) return file.name;
       return encodeURI(file.name);
     }
 
@@ -473,7 +473,7 @@
           const link = document.createElement("a");
           link.className = "tile";
           link.href = href;
-          if (/^https?:///i.test(href)) {
+          if (/^https?:\/\//i.test(href)) {
             link.target = "_blank";
             link.rel = "noopener noreferrer";
           }
