@@ -1,123 +1,238 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Duplicates — Master HTML Index</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-hover: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --border: #334155;
-      --pill-bg: #1e293b;
-      --pill-active: #38bdf8;
-      --pill-active-text: #0f172a;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 2rem 1rem 4rem;
-    }
-    .container { max-width: 1120px; margin: 0 auto; }
-    header { margin-bottom: 1.5rem; }
-    h1 { font-size: 1.75rem; margin-bottom: 0.35rem; }
-    .subtitle { color: var(--muted); font-size: 0.95rem; }
-    .controls { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 2rem; }
-    .search-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-    input[type="search"] {
-      flex: 1 1 280px;
-      padding: 0.65rem 0.9rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 0.95rem;
-      outline: none;
-    }
-    input[type="search"]:focus { border-color: var(--accent); }
-    .count { color: var(--muted); font-size: 0.9rem; }
-    .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .pill {
-      padding: 0.4rem 0.85rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--pill-bg);
-      color: var(--text);
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .pill:hover { border-color: var(--accent); }
-    .pill.active {
-      background: var(--pill-active);
-      color: var(--pill-active-text);
-      border-color: var(--pill-active);
-      font-weight: 600;
-    }
-    .category-section { margin-bottom: 2.25rem; }
-    .category-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 0.45rem;
-      margin-bottom: 1rem;
-    }
-    .category-title { font-size: 1.15rem; font-weight: 600; color: var(--text); }
-    .category-count { font-size: 0.85rem; color: var(--muted); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 0.85rem;
-    }
-    a.tile {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.35rem;
-      padding: 0.9rem 1rem;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      text-decoration: none;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-    }
-    a.tile:hover {
-      background: var(--card-hover);
-      border-color: var(--accent);
-      transform: translateY(-1px);
-    }
-    .filename { font-weight: 600; word-break: break-word; color: var(--accent); }
-    .meta { font-size: 0.8rem; color: var(--muted); }
-    .desc { font-size: 0.82rem; color: var(--muted); line-height: 1.4; word-break: break-word; }
-    .empty { color: var(--muted); padding: 2rem 0; text-align: center; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pete OD — Master Index</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<style>
+  :root {
+    --sky: #5c94fc; --ground: #e07030; --ground-dark: #9b4f20;
+    --ground-top: #80d010; --grass-dark: #509a00;
+    --coin: #ffd700; --coin-shadow: #c8a000; --red: #e52a2a;
+    --block-light: #f0b030; --block-dark: #8c5810;
+    --text-dark: #2c1a0e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--sky);
+    color: var(--text-dark);
+    overflow-x: hidden;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ctext y='18' font-size='18'%3E⭐%3C/text%3E%3C/svg%3E") 12 12, auto;
+  }
+
+  /* Sky + clouds */
+  .sky-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background: linear-gradient(180deg, #3a6fd8 0%, #5c94fc 40%, #87b8ff 100%); }
+  .cloud { position: absolute; background: #fff; border-radius: 50px; opacity: .9; animation: cloudDrift linear infinite; }
+  .cloud::before, .cloud::after { content: ''; position: absolute; background: #fff; border-radius: 50%; }
+  .cloud-1 { width:100px; height:35px; top:8%;  animation-duration:60s; }
+  .cloud-1::before { width:55px; height:55px; top:-30px; left:15px; }
+  .cloud-1::after  { width:35px; height:35px; top:-18px; left:50px; }
+  .cloud-2 { width:130px; height:40px; top:18%; animation-duration:80s; animation-delay:-20s; }
+  .cloud-2::before { width:70px; height:70px; top:-40px; left:20px; }
+  .cloud-2::after  { width:45px; height:45px; top:-22px; left:65px; }
+  .cloud-3 { width:80px; height:28px; top:5%;  animation-duration:50s; animation-delay:-10s; }
+  .cloud-3::before { width:45px; height:45px; top:-25px; left:10px; }
+  .cloud-3::after  { width:28px; height:28px; top:-14px; left:40px; }
+  .cloud-4 { width:110px; height:38px; top:25%; animation-duration:70s; animation-delay:-35s; }
+  .cloud-4::before { width:60px; height:60px; top:-35px; left:18px; }
+  .cloud-4::after  { width:40px; height:40px; top:-20px; left:55px; }
+  @keyframes cloudDrift { from { transform: translateX(110vw); } to { transform: translateX(-250px); } }
+
+  /* Ground */
+  .ground-strip { position: fixed; bottom: 0; left: 0; width: 100%; z-index: 2; pointer-events: none; }
+  .ground-top-bar { height: 18px; background: var(--ground-top); border-top: 4px solid var(--grass-dark); box-shadow: inset 0 -3px 0 var(--grass-dark); }
+  .ground-body { height: 62px; background: var(--ground); border-top: 4px solid var(--ground-dark);
+    background-image: repeating-linear-gradient(90deg, transparent, transparent 47px, #c06020 47px, #c06020 48px),
+                      repeating-linear-gradient(180deg, transparent, transparent 30px, #c06020 30px, #c06020 31px); }
+
+  .page-wrap { position: relative; z-index: 10; min-height: 100vh; padding-bottom: 120px; }
+
+  /* Header */
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 16px 40px; background: rgba(0,0,0,.45); backdrop-filter: blur(4px);
+    border-bottom: 3px solid rgba(255,255,255,.2); position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: 'Press Start 2P', monospace; font-size: 13px; color: var(--coin);
+    text-shadow: 2px 2px 0 #8b6000, -1px -1px 0 #8b6000; letter-spacing: 1px; text-decoration: none; }
+  nav { display: flex; gap: 8px; }
+  nav a, .btn {
+    font-family: 'Press Start 2P', monospace; font-size: 9px; text-decoration: none; color: #fff;
+    background: var(--red); border: 3px solid #ff6060; border-bottom-color: #880000; border-right-color: #880000;
+    padding: 8px 10px; border-radius: 4px; box-shadow: 0 4px 0 #550000; cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+  }
+  nav a:hover, .btn:hover { transform: translateY(2px); box-shadow: 0 2px 0 #550000; background: #ff3333; }
+  nav a:active, .btn:active { transform: translateY(4px); box-shadow: 0 0 0 #550000; }
+
+  /* Score bar */
+  .scorebar { font-family: 'Press Start 2P', monospace; font-size: 10px; color: #fff; padding: 10px;
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 14px 40px; text-shadow: 2px 2px 0 #000; }
+  .scorebar span { color: var(--coin); }
+
+  /* Hero */
+  .hero { text-align: center; padding: 40px 20px 20px; animation: heroSlideIn .7s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes heroSlideIn { from { transform: translateY(-40px) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  .hero-badge { display: inline-block; background: var(--coin); color: var(--text-dark);
+    font-family: 'Press Start 2P', monospace; font-size: 8px; padding: 8px 16px; border-radius: 20px; margin-bottom: 20px;
+    border: 3px solid #a07000; box-shadow: 0 4px 0 #a07000, 0 8px 20px rgba(0,0,0,.3); animation: coinPulse 2s ease-in-out infinite; }
+  @keyframes coinPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .hero h1 { font-family: 'Press Start 2P', monospace; font-size: clamp(20px, 5vw, 34px); color: #fff; line-height: 1.5; margin-bottom: 16px;
+    text-shadow: 4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
+  .hero p { font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--coin); text-shadow: 2px 2px 0 #000; line-height: 2; }
+
+  /* Controls */
+  .controls { max-width: 960px; margin: 0 auto; padding: 10px 40px 0; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+  .search-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; width: 100%; }
+  input[type="search"] {
+    flex: 1 1 300px; max-width: 460px; padding: 12px 14px; font: 700 15px 'Nunito', sans-serif; color: var(--text-dark);
+    background: #f8f4e8; border: 5px solid #5a3a0a; border-radius: 8px; box-shadow: 4px 4px 0 #2c1a0e; outline: none;
+  }
+  input[type="search"]:focus { border-color: var(--block-light); }
+  input[type="search"]::placeholder { color: #a08560; }
+  .count { font-family: 'Press Start 2P', monospace; font-size: 8px; color: #fff; text-shadow: 1px 1px 0 #000; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .pill {
+    font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 1.5; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, #3a6fd8, #5c94fc); border: 3px solid #2a50a0; border-bottom-color: #1a3070; border-right-color: #1a3070;
+    border-radius: 6px; padding: 9px 10px; box-shadow: 0 4px 0 #1a3070; text-shadow: 1px 1px 0 #000;
+    transition: transform .1s, box-shadow .1s;
+  }
+  .pill:hover { transform: translateY(-3px); box-shadow: 0 7px 0 #1a3070; }
+  .pill:active { transform: translateY(2px); box-shadow: 0 2px 0 #1a3070; }
+  .pill[class*="t-"] { background: linear-gradient(180deg, var(--cl), var(--c)); border-color: var(--cl); border-bottom-color: var(--cd); border-right-color: var(--cd); box-shadow: 0 4px 0 var(--cd); }
+  .pill[class*="t-"]:hover { box-shadow: 0 7px 0 var(--cd); }
+  .pill[class*="t-"].active { outline: 3px solid #fff; outline-offset: 2px; transform: translateY(2px); box-shadow: 0 2px 0 var(--cd); }
+  .pill.active:not([class*="t-"]) { background: var(--coin); color: var(--text-dark); text-shadow: none; border-color: #ffe44d; border-bottom-color: #a07000; border-right-color: #a07000; box-shadow: 0 4px 0 #a07000; }
+
+  /* Worlds (one per category) */
+  .world {
+    --c: #888; --cd: #444; --cl: #ccc; --ct: #fff;
+    max-width: 1100px; margin: 44px auto 0; padding: 0 0 12px;
+    background: color-mix(in srgb, var(--c) 28%, transparent);
+    border: 5px solid var(--cd); border-radius: 14px;
+    box-shadow: 8px 8px 0 rgba(0,0,0,.45);
+    overflow: hidden; position: relative;
+  }
+  .world-banner {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 18px 24px; position: relative;
+    background:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 14px, transparent 14px 28px),
+      linear-gradient(180deg, var(--cl), var(--c) 55%, var(--cd));
+    border-bottom: 5px solid var(--cd);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.45);
+  }
+  .world-icon {
+    flex: 0 0 auto; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;
+    font-size: 36px; background: #f8f4e8; border: 5px solid var(--cd); border-radius: 8px;
+    box-shadow: 0 6px 0 rgba(0,0,0,.45), inset 0 2px 0 #fff; animation: iconBob 2s ease-in-out infinite;
+  }
+  @keyframes iconBob { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  .world-text { flex: 1 1 220px; min-width: 0; }
+  .world-num { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--ct); letter-spacing: 2px; margin-bottom: 10px;
+    text-shadow: 2px 2px 0 rgba(0,0,0,.7); }
+  .world-title { font-family: 'Press Start 2P', monospace; font-size: clamp(14px, 3vw, 22px); line-height: 1.5; color: #fff;
+    text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; word-break: break-word; }
+  .world-count { flex: 0 0 auto; font-family: 'Press Start 2P', monospace; font-size: 9px; line-height: 1.6; text-align: center;
+    color: var(--text-dark); background: #f8f4e8; border: 4px solid var(--cd); border-radius: 8px; padding: 10px 12px;
+    box-shadow: 0 5px 0 rgba(0,0,0,.45); }
+  .world-count b { display: block; font-size: 20px; color: var(--cd); }
+
+  .projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; padding: 24px 24px 12px; }
+  a.card {
+    display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: var(--text-dark);
+    background: #f8f4e8; border: 5px solid var(--cd); border-radius: 8px; padding: 30px 20px 18px;
+    box-shadow: 6px 6px 0 rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.8); position: relative; overflow: hidden;
+    transition: transform .15s, box-shadow .15s;
+  }
+  a.card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 10px;
+    background: repeating-linear-gradient(90deg, var(--c) 0 20px, var(--cl) 20px 40px); border-bottom: 3px solid var(--cd); }
+  a.card:hover { transform: translate(-3px,-3px); box-shadow: 9px 9px 0 rgba(0,0,0,.55); }
+  a.card:active { transform: translate(3px,3px); box-shadow: 3px 3px 0 rgba(0,0,0,.55); }
+  .card-icon { position: absolute; top: 18px; right: 14px; font-size: 22px; opacity: .85; animation: iconBob 2s ease-in-out infinite; }
+  .card h3 { font-family: 'Press Start 2P', monospace; font-size: 11px; line-height: 1.7; padding-right: 30px; word-break: break-word; color: var(--cd); }
+  .card p { font-size: 15px; font-weight: 700; color: #5a3a18; line-height: 1.5; flex: 1; }
+  .meta { align-self: flex-start; font-family: 'Press Start 2P', monospace; font-size: 7px; color: #fff; background: var(--c);
+    border: 2px solid var(--cd); border-radius: 3px; padding: 5px 9px; box-shadow: 0 3px 0 var(--cd); text-shadow: 1px 1px 0 rgba(0,0,0,.6); }
+
+  /* Themes */
+  .t-party   { --c:#e8409a; --cd:#8a1f5c; --cl:#ff8cc8; }
+  .t-clicker { --c:#f08a20; --cd:#8f4a08; --cl:#ffc060; }
+  .t-board   { --c:#20a030; --cd:#106820; --cl:#60d870; }
+  .t-apps    { --c:#8a4fd8; --cd:#4a2490; --cl:#c0a0f8; }
+  .t-life    { --c:#18a8c0; --cd:#0a6478; --cl:#68e0f0; }
+  .t-mnf     { --c:#e52a2a; --cd:#880000; --cl:#ff7a7a; }
+  .t-finance { --c:#d4a800; --cd:#7a6000; --cl:#ffe44d; }
+  .t-other   { --c:#6b7a90; --cd:#34404f; --cl:#aab8cc; }
+
+  .empty { font-family: 'Press Start 2P', monospace; font-size: 11px; color: #fff; text-shadow: 2px 2px 0 #000; text-align: center; padding: 60px 20px; line-height: 2; }
+  .footer { position: relative; z-index: 10; text-align: center; padding: 30px 40px 100px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: #fff; text-shadow: 1px 1px 0 #000; }
+
+  .coin-popup { position: fixed; pointer-events: none; font-family: 'Press Start 2P', monospace; font-size: 13px; color: var(--coin);
+    text-shadow: 2px 2px 0 #000; z-index: 9999; animation: popUp .8s ease forwards; }
+  @keyframes popUp { 0% { transform: translateY(0) scale(.5); opacity: 1; } 100% { transform: translateY(-80px) scale(1.2); opacity: 0; } }
+
+  @media (max-width: 600px) {
+    header { padding: 12px 16px; }
+    .controls { padding-left: 16px; padding-right: 16px; }
+    .world { margin-left: 12px; margin-right: 12px; }
+    .projects { padding: 16px 14px 8px; }
+    .scorebar { font-size: 8px; gap: 10px 22px; }
+  }
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>Duplicates HTML Index</h1>
-      <p class="subtitle">Master directory of HTML files.</p>
-    </header>
-    <div class="controls">
-      <div class="search-row">
-        <input id="search" type="search" placeholder="Search files by name..." aria-label="Search files by name" />
-        <span id="count" class="count"></span>
-      </div>
-      <div id="filters" class="filters"></div>
-    </div>
-    <main id="content"></main>
+
+<div class="sky-bg">
+  <div class="cloud cloud-1" style="left:5%"></div>
+  <div class="cloud cloud-2" style="left:35%"></div>
+  <div class="cloud cloud-3" style="left:65%"></div>
+  <div class="cloud cloud-4" style="left:80%"></div>
+</div>
+<div class="ground-strip"><div class="ground-top-bar"></div><div class="ground-body"></div></div>
+
+<div class="page-wrap">
+  <header>
+    <a class="logo" href="https://peteodo.github.io/">Pete OD</a>
+    <nav>
+      <a href="about.html">ABOUT</a>
+      <a href="mnfbalancer.html">MNF TEAM PICKER</a>
+    </nav>
+  </header>
+
+  <div class="scorebar">
+    <div>MARIO &nbsp;<span id="score">000000</span></div>
+    <div>🪙 <span id="coins">00</span></div>
+    <div>WORLD &nbsp;<span>1-UP</span></div>
+    <div>LEVELS &nbsp;<span id="total">00</span></div>
   </div>
-  <script>
-    const categories = [
+
+  <section class="hero">
+    <div class="hero-badge">★ MASTER INDEX ★</div>
+    <h1>Level Select</h1>
+    <p>Pick a world. Press start.</p>
+  </section>
+
+  <div class="controls">
+    <div class="search-row">
+      <input id="search" type="search" placeholder="Search for a level..." aria-label="Search files" />
+      <span id="count" class="count"></span>
+    </div>
+    <div id="filters" class="filters"></div>
+  </div>
+
+  <main id="content"></main>
+</div>
+
+<div class="footer">© 2026 Pete OD &nbsp;·&nbsp; GAME OVER? NEVER.</div>
+
+<script>
+  const categories = [
   {
     "name": "Party & Social Games",
     "files": [
@@ -125,7 +240,7 @@
         "name": "Daily Doodle",
         "size": "68.6 KB",
         "href": "doodle.html",
-        "desc": "I one Prompt a day Doodle game designed for people how love to draw"
+        "desc": "A 'One Prompt a Day' Doodle game designed for people how love to draw"
       },
       {
         "name": "You Got The Part",
@@ -405,108 +520,128 @@
     ]
   }
 ];
-    const content = document.getElementById("content");
-    const search = document.getElementById("search");
-    const count = document.getElementById("count");
-    const filters = document.getElementById("filters");
-    let activeCategory = "All";
-    const totalFiles = categories.reduce((sum, cat) => sum + cat.files.length, 0);
 
-    function resolveHref(file) {
-      if (file.href) return file.href;
-      if (/^https?:\/\//i.test(file.name)) return file.name;
-      return encodeURI(file.name);
-    }
+  const content = document.getElementById('content');
+  const search = document.getElementById('search');
+  const count = document.getElementById('count');
+  const filters = document.getElementById('filters');
+  let activeCategory = 'All';
+  let score = 0, coins = 0;
+  const totalFiles = categories.reduce((s, c) => s + c.files.length, 0);
+  const isExternal = (h) => /^https?:\/\//i.test(h);
+  const themes = {
+    'Party & Social Games': 't-party', 'Clicker Games': 't-clicker', 'Board Game Games': 't-board',
+    'Apps, Games and Stuff': 't-apps', 'Life Stats & Happiness Trackers': 't-life',
+    'MNF Dashboards & Tools': 't-mnf', 'Finance & Stocks': 't-finance', 'Other': 't-other'
+  };
+  const icons = {
+    'Party & Social Games': '🎉', 'Clicker Games': '👆', 'Board Game Games': '🎲',
+    'Apps, Games and Stuff': '🕹️', 'Life Stats & Happiness Trackers': '📈',
+    'MNF Dashboards & Tools': '⚽', 'Finance & Stocks': '💰', 'Other': '📦'
+  };
+  document.getElementById('total').textContent = String(totalFiles).padStart(2, '0');
 
-    function renderFilters() {
-      const names = ["All", ...categories.map((c) => c.name)];
-      filters.innerHTML = "";
-      names.forEach((name) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "pill" + (activeCategory === name ? " active" : "");
-        btn.textContent = name;
-        btn.addEventListener("click", () => {
-          activeCategory = name;
-          renderFilters();
-          render();
-        });
-        filters.appendChild(btn);
-      });
-    }
+  function resolveHref(file) {
+    if (file.href) return file.href;
+    if (isExternal(file.name)) return file.name;
+    return encodeURI(file.name);
+  }
 
-    function render() {
-      const q = search.value.trim().toLowerCase();
-      content.innerHTML = "";
-      let shown = 0;
+  function updateScore() {
+    document.getElementById('score').textContent = String(score).padStart(6, '0');
+    document.getElementById('coins').textContent = String(coins % 100).padStart(2, '0');
+  }
+  function popup(text, x, y) {
+    const el = document.createElement('div');
+    el.className = 'coin-popup';
+    el.textContent = text;
+    el.style.left = (x - 20) + 'px';
+    el.style.top = (y - 20) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
 
-      categories.forEach((cat) => {
-        if (activeCategory !== "All" && activeCategory !== cat.name) return;
-        const matched = cat.files.filter(
-          (f) =>
-            f.name.toLowerCase().includes(q) ||
-            (f.desc && f.desc.toLowerCase().includes(q)) ||
-            (f.href && f.href.toLowerCase().includes(q)) ||
-            (f.size && f.size.toLowerCase().includes(q))
-        );
-        if (matched.length === 0) return;
-        shown += matched.length;
+  function renderFilters() {
+    filters.innerHTML = '';
+    ['All', ...categories.map(c => c.name)].forEach(name => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill' + (themes[name] ? ' ' + themes[name] : '') + (activeCategory === name ? ' active' : '');
+      btn.textContent = (icons[name] ? icons[name] + ' ' : '⭐ ') + name;
+      btn.addEventListener('click', () => { activeCategory = name; renderFilters(); render(); });
+      filters.appendChild(btn);
+    });
+  }
 
-        const section = document.createElement("section");
-        section.className = "category-section";
+  function render() {
+    const q = search.value.trim().toLowerCase();
+    content.innerHTML = '';
+    let shown = 0;
 
-        const header = document.createElement("div");
-        header.className = "category-header";
-        const h2 = document.createElement("h2");
-        h2.className = "category-title";
-        h2.textContent = cat.name;
-        const cSpan = document.createElement("span");
-        cSpan.className = "category-count";
-        cSpan.textContent = matched.length + (matched.length === 1 ? " file" : " files");
-        header.append(h2, cSpan);
+    categories.forEach(cat => {
+      if (activeCategory !== 'All' && activeCategory !== cat.name) return;
+      const matched = cat.files.filter(f =>
+        [f.name, f.desc, f.href, f.size].some(v => v && v.toLowerCase().includes(q)));
+      if (!matched.length) return;
+      shown += matched.length;
 
-        const grid = document.createElement("div");
-        grid.className = "grid";
+      const idx = categories.indexOf(cat);
+      const world = document.createElement('section');
+      world.className = 'world ' + (themes[cat.name] || 't-other');
+      world.innerHTML =
+        '<div class="world-banner">' +
+          '<div class="world-icon"></div>' +
+          '<div class="world-text"><div class="world-num"></div><h2 class="world-title"></h2></div>' +
+          '<div class="world-count"><b></b><span></span></div>' +
+        '</div>';
+      world.querySelector('.world-icon').textContent = icons[cat.name] || '⭐';
+      world.querySelector('.world-num').textContent = 'WORLD ' + (idx + 1);
+      world.querySelector('.world-title').textContent = cat.name;
+      world.querySelector('.world-count b').textContent = matched.length;
+      world.querySelector('.world-count span').textContent = matched.length === 1 ? 'LEVEL' : 'LEVELS';
 
-        matched.forEach((file) => {
-          const href = resolveHref(file);
-          const link = document.createElement("a");
-          link.className = "tile";
-          link.href = href;
-          if (/^https?:\/\//i.test(href)) {
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
+      const grid = document.createElement('div');
+      grid.className = 'projects';
+
+      matched.forEach(file => {
+        const href = resolveHref(file);
+        const a = document.createElement('a');
+        a.className = 'card';
+        a.href = href;
+        if (isExternal(href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+
+        const star = document.createElement('span'); star.className = 'card-icon'; star.textContent = icons[cat.name] || '⭐';
+        const h3 = document.createElement('h3'); h3.textContent = file.name;
+        a.append(star, h3);
+        if (file.desc) { const p = document.createElement('p'); p.textContent = file.desc; a.appendChild(p); }
+        if (file.size) {
+          const m = document.createElement('span');
+          m.className = 'meta';
+          m.textContent = file.size;
+          a.appendChild(m);
+        }
+        a.addEventListener('click', e => {
+          score += 500; coins++; updateScore();
+          const r = a.getBoundingClientRect();
+          popup('★ +500', r.left + r.width / 2, r.top);
+          if (!e.ctrlKey && !e.metaKey && a.target !== '_blank') {
+            e.preventDefault();
+            setTimeout(() => { window.location.href = href; }, 350);
           }
-          const fn = document.createElement("span");
-          fn.className = "filename";
-          fn.textContent = file.name;
-          const meta = document.createElement("span");
-          meta.className = "meta";
-          meta.textContent = file.size || "";
-          if (file.desc) {
-            const ds = document.createElement("span");
-            ds.className = "desc";
-            ds.textContent = file.desc;
-            link.append(fn, ds, meta);
-          } else {
-            link.append(fn, meta);
-          }
-          grid.appendChild(link);
         });
-
-        section.append(header, grid);
-        content.appendChild(section);
+        grid.appendChild(a);
       });
+      world.appendChild(grid);
+      content.appendChild(world);
+    });
 
-      if (shown === 0) {
-        content.innerHTML = '<p class="empty">No matching HTML files found.</p>';
-      }
-      count.textContent = "Showing " + shown + " of " + totalFiles + " files";
-    }
+    if (!shown) content.innerHTML = '<p class="empty">NO LEVELS FOUND<br>TRY ANOTHER WARP PIPE</p>';
+    count.textContent = 'SHOWING ' + shown + ' OF ' + totalFiles;
+  }
 
-    search.addEventListener("input", render);
-    renderFilters();
-    render();
-  </script>
+  search.addEventListener('input', render);
+  renderFilters();
+  render();
+</script>
 </body>
 </html>

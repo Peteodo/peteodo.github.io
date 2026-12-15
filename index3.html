@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pete OD — 2026 Explorations</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<style>
+  :root {
+    --night: #12061f; --dusk: #3a0f55; --magenta: #ff3d8b; --orange: #ff8a3d; --sun: #ffd23f;
+    --teal: #2de2e6; --money: #7ddf64; --panel: rgba(14, 5, 26, .82); --muted: #cdbde3;
+    --display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+    --body: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--night); }
+  body { font-family: var(--body); font-size: 18px; font-weight: 500; color: #fff; overflow-x: hidden; }
+
+  /* ---------- Vice-City sunset backdrop ---------- */
+  .sky-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background: linear-gradient(180deg, #12061f 0%, #2b0b4a 28%, #7a1a6e 55%, #e0407a 78%, #ff8a3d 100%); }
+  .sun { position: absolute; left: 50%; bottom: 14vh; width: min(52vmin, 460px); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%;
+    background: linear-gradient(180deg, #ffe45c 0%, #ff9a3c 45%, #ff3d8b 100%);
+    box-shadow: 0 0 90px 20px rgba(255, 90, 140, .45);
+    -webkit-mask: linear-gradient(#000, #000) top / 100% 52% no-repeat, repeating-linear-gradient(180deg, #000 0 11px, transparent 11px 16px) bottom / 100% 48% no-repeat;
+            mask: linear-gradient(#000, #000) top / 100% 52% no-repeat, repeating-linear-gradient(180deg, #000 0 11px, transparent 11px 16px) bottom / 100% 48% no-repeat; }
+  .stars { position: absolute; inset: 0 0 50% 0; opacity: .8;
+    background-image: radial-gradient(1.5px 1.5px at 12% 20%, #fff, transparent), radial-gradient(1px 1px at 28% 55%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 47% 12%, #fff, transparent), radial-gradient(1px 1px at 63% 40%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 78% 18%, #fff, transparent), radial-gradient(1px 1px at 91% 48%, #fff, transparent),
+      radial-gradient(1px 1px at 8% 62%, #fff, transparent), radial-gradient(1px 1px at 55% 70%, #fff, transparent); }
+  .palms { position: absolute; left: 0; bottom: 0; width: 100%; height: 46vh; }
+  .palms svg { width: 100%; height: 100%; display: block; }
+
+  .page-wrap { position: relative; z-index: 10; min-height: 100vh; padding-bottom: 80px; }
+
+  /* ---------- Header ---------- */
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 40px; background: rgba(10, 3, 20, .8); backdrop-filter: blur(6px);
+    border-bottom: 2px solid var(--magenta); position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: var(--display); font-size: 26px; letter-spacing: 1px; text-decoration: none; text-transform: uppercase;
+    background: linear-gradient(180deg, var(--sun), var(--magenta)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  nav a, .btn { font-family: var(--body); font-weight: 700; font-size: 17px; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; color: #fff;
+    padding: 7px 18px; border: 2px solid rgba(255,255,255,.7); background: transparent; transform: skewX(-12deg);
+    transition: background .12s, color .12s, border-color .12s; }
+  nav a:hover, .btn:hover { background: #fff; color: #000; border-color: #fff; }
+
+  /* ---------- HUD ---------- */
+  .scorebar { font-family: var(--display); font-size: 20px; letter-spacing: 1.5px; text-transform: uppercase; padding: 14px 20px;
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 44px; color: var(--muted); text-shadow: 0 2px 0 #000; }
+  .scorebar span { color: #fff; }
+  .scorebar #score { color: var(--money); }
+  .scorebar #coins { color: var(--sun); letter-spacing: 3px; }
+
+  /* ---------- Hero ---------- */
+  .hero { text-align: center; padding: 36px 20px 18px; animation: heroIn .8s ease-out both; }
+  @keyframes heroIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  .hero-badge { display: inline-block; font-family: var(--body); font-weight: 700; font-size: 17px; letter-spacing: 4px; text-transform: uppercase;
+    color: #000; background: var(--sun); padding: 4px 16px; margin-bottom: 14px; transform: skewX(-12deg); }
+  .hero h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; line-height: .95; letter-spacing: 2px;
+    font-size: clamp(54px, 13vw, 150px); margin-bottom: 14px;
+    background: linear-gradient(180deg, #ffe45c 0%, #ff9a3c 38%, #ff3d8b 72%, #b02cff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 0 rgba(20, 0, 40, .9)) drop-shadow(0 0 28px rgba(255, 70, 150, .55)); }
+  .hero p { font-size: clamp(18px, 3vw, 24px); font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+
+  /* ---------- Controls ---------- */
+  .controls { max-width: 1000px; margin: 0 auto; padding: 14px 40px 0; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+  .search-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; width: 100%; }
+  input[type="search"] { flex: 1 1 300px; max-width: 480px; padding: 11px 16px; font: 600 20px var(--body); letter-spacing: 1px; color: #fff;
+    background: rgba(10, 3, 20, .85); border: 2px solid rgba(255,255,255,.35); border-bottom: 4px solid var(--magenta); border-radius: 0; outline: none; }
+  input[type="search"]:focus { border-color: #fff; border-bottom-color: var(--sun); }
+  input[type="search"]::placeholder { color: #9d88bb; }
+  .count { font-family: var(--display); font-size: 17px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); text-shadow: 0 2px 0 #000; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .pill { font-family: var(--body); font-weight: 700; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; color: #fff; cursor: pointer;
+    background: rgba(10, 3, 20, .85); border: 2px solid rgba(255,255,255,.35); border-radius: 0; padding: 6px 14px; transform: skewX(-10deg);
+    transition: background .12s, color .12s, border-color .12s; }
+  .pill:hover { background: rgba(255,255,255,.16); border-color: #fff; }
+  .pill[class*="t-"] { border-color: var(--c); }
+  .pill[class*="t-"]:hover { background: var(--c); }
+  .pill.active { background: #fff; color: #000; border-color: #fff; }
+  .pill:focus-visible, a.card:focus-visible, nav a:focus-visible, .logo:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+
+  /* ---------- Districts (categories) ---------- */
+  .world { --c: #888; --cd: #444; --cl: #ccc;
+    max-width: 1100px; margin: 40px auto 0; background: var(--panel); border-left: 6px solid var(--c);
+    box-shadow: 0 14px 40px rgba(0,0,0,.5); position: relative; }
+  .world-banner { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px 24px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 60%, #12061f) 0%, rgba(18, 6, 31, .2) 85%);
+    border-bottom: 2px solid var(--c); }
+  .world-icon { flex: 0 0 auto; width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; font-size: 28px;
+    background: rgba(0,0,0,.45); border: 2px solid var(--cl); }
+  .world-text { flex: 1 1 220px; min-width: 0; }
+  .world-num { font-weight: 700; font-size: 16px; letter-spacing: 4px; color: var(--cl); margin-bottom: 2px; }
+  .world-title { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 1.5px; line-height: 1.05;
+    font-size: clamp(28px, 5vw, 46px); color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.6); word-break: break-word; }
+  .world-count { flex: 0 0 auto; text-align: center; font-weight: 700; font-size: 15px; letter-spacing: 3px; color: #000; background: var(--cl); padding: 6px 16px; transform: skewX(-10deg); }
+  .world-count b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.05; letter-spacing: 1px; }
+
+  .projects { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; padding: 20px 24px 24px; }
+  a.card { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #fff; padding: 16px 18px 16px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-left: 5px solid var(--c);
+    transition: background .1s, color .1s, border-color .1s; }
+  .card-icon { display: none; }
+  .card h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; letter-spacing: 1px; font-size: 24px; line-height: 1.1; word-break: break-word; }
+  .card p { flex: 1; font-size: 19px; line-height: 1.25; color: var(--muted); }
+  .meta { align-self: flex-start; font-weight: 700; font-size: 15px; letter-spacing: 2px; color: #fff; background: var(--cd); padding: 2px 10px; }
+  a.card:hover, a.card:focus-visible { background: #fff; color: #000; border-color: #fff; border-left-color: var(--c); }
+  a.card:hover p, a.card:focus-visible p { color: #3b2a4d; }
+  a.card:active { background: var(--sun); }
+
+  /* ---------- Themes ---------- */
+  .t-party   { --c:#ff3d8b; --cd:#8a1f5c; --cl:#ff8cc8; }
+  .t-clicker { --c:#ff8a3d; --cd:#8f4a08; --cl:#ffc060; }
+  .t-board   { --c:#27c46b; --cd:#106b3a; --cl:#6ff0a0; }
+  .t-apps    { --c:#a65cff; --cd:#4a2490; --cl:#cfa8ff; }
+  .t-life    { --c:#2de2e6; --cd:#0a6478; --cl:#8af3f5; }
+  .t-mnf     { --c:#ff3b3b; --cd:#880000; --cl:#ff8f8f; }
+  .t-finance { --c:#ffd23f; --cd:#7a6000; --cl:#ffe88a; }
+  .t-other   { --c:#8d9bb3; --cd:#34404f; --cl:#c3cddd; }
+  .t-finance .meta, .t-finance .world-count, .t-other .world-count { color: #000; }
+  .t-finance .meta { color: #fff; }
+
+  .empty { font-family: var(--display); font-size: 34px; letter-spacing: 2px; text-transform: uppercase; color: #ff3d3d; text-shadow: 0 3px 0 #000; text-align: center; padding: 60px 20px; line-height: 1.3; }
+  .footer { position: relative; z-index: 10; text-align: center; padding: 30px 40px 60px; font-family: var(--display); font-size: 18px; letter-spacing: 3px; text-transform: uppercase; color: #fff; text-shadow: 0 2px 6px #000; }
+
+  .coin-popup { position: fixed; pointer-events: none; font-family: var(--display); font-size: 28px; letter-spacing: 1px; color: var(--money);
+    text-shadow: 0 2px 0 #000; z-index: 9999; animation: popUp .8s ease forwards; }
+  @keyframes popUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
+
+  @media (max-width: 600px) {
+    header { padding: 12px 16px; }
+    .controls { padding-left: 16px; padding-right: 16px; }
+    .world { margin-left: 12px; margin-right: 12px; }
+    .projects { padding: 14px; }
+    .scorebar { font-size: 16px; gap: 8px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hero, .coin-popup { animation: none; } }
+</style>
+</head>
+<body>
+
+<div class="sky-bg" aria-hidden="true">
+  <div class="stars"></div>
+  <div class="sun"></div>
+  <div class="palms">
+    <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <g id="fronds" fill="#0c0316">
+          <path d="M0 0 Q60 -50 140 -10 Q70 -22 0 0Z"/>
+          <path d="M0 0 Q-60 -50 -140 -10 Q-70 -22 0 0Z"/>
+          <path d="M0 0 Q50 -70 110 -70 Q55 -42 0 0Z"/>
+          <path d="M0 0 Q-50 -70 -110 -70 Q-55 -42 0 0Z"/>
+          <path d="M0 0 Q80 -10 150 40 Q70 14 0 0Z"/>
+          <path d="M0 0 Q-80 -10 -150 40 Q-70 14 0 0Z"/>
+          <path d="M0 0 Q20 -80 10 -110 Q-6 -60 0 0Z"/>
+        </g>
+      </defs>
+      <rect x="0" y="372" width="1200" height="28" fill="#0c0316"/>
+      <g fill="#0c0316">
+        <path d="M110 400 Q125 250 100 120 L114 120 Q142 250 132 400Z"/>
+        <path d="M330 400 Q318 300 340 200 L350 202 Q334 300 346 400Z"/>
+        <path d="M900 400 Q915 260 880 150 L894 148 Q936 260 922 400Z"/>
+        <path d="M1110 400 Q1096 290 1120 190 L1130 192 Q1112 290 1126 400Z"/>
+      </g>
+      <use href="#fronds" transform="translate(107 120) scale(1.3)"/>
+      <use href="#fronds" transform="translate(345 200) scale(.85)"/>
+      <use href="#fronds" transform="translate(887 150) scale(1.2)"/>
+      <use href="#fronds" transform="translate(1125 190) scale(.8)"/>
+    </svg>
+  </div>
+</div>
+
+<div class="page-wrap">
+  <header>
+    <a class="logo" href="https://peteodo.github.io/">Pete OD</a>
+    <nav>
+      <a href="about.html">About</a>
+      <a href="mnfbalancer.html">MNF Team Picker</a>
+    </nav>
+  </header>
+
+  <div class="scorebar">
+    <div>Cash &nbsp;<span id="score">$000000</span></div>
+    <div>Wanted &nbsp;<span id="coins">☆☆☆☆☆</span></div>
+    <div>Location &nbsp;<span>Leonida</span></div>
+    <div>Destinations &nbsp;<span id="total">00</span></div>
+  </div>
+
+  <section class="hero">
+    <div class="hero-badge">Master Index</div>
+    <h1>2026 Explorations</h1>
+    <p>Pick a district. Start the mission.</p>
+  </section>
+
+  <div class="controls">
+    <div class="search-row">
+      <input id="search" type="search" placeholder="Search the map..." aria-label="Search files" />
+      <span id="count" class="count"></span>
+    </div>
+    <div id="filters" class="filters"></div>
+  </div>
+
+  <main id="content"></main>
+</div>
+
+<div class="footer">© 2026 Pete OD &nbsp;·&nbsp; Wasted? Never.</div>
+
+<script>
+  const categories = [
+  {
+    "name": "Party & Social Games",
+    "files": [
+      {
+        "name": "Daily Doodle",
+        "size": "68.6 KB",
+        "href": "doodle.html",
+        "desc": "A 'One Prompt a Day' Doodle game designed for people how love to draw"
+      },
+      {
+        "name": "You Got The Part",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/part.html",
+        "desc": "An audition based party game where the best performance wins!"
+      },
+      {
+        "name": "PhotoShare",
+        "size": "36.7 KB",
+        "href": "photoshare.html",
+        "desc": "Unleash the power of your photo roll with this party game"
+      },
+      {
+        "name": "Family Bingo",
+        "size": "27.1 KB",
+        "href": "familybingo.html",
+        "desc": "A game to play with your nearest and dearest"
+      },
+      {
+        "name": "Pocket Party",
+        "size": "65.6 KB",
+        "href": "pocketparty.html",
+        "desc": "3 classic games in your pocket for some fun with friends"
+      }
+    ]
+  },
+  {
+    "name": "Clicker Games",
+    "files": [
+      {
+        "name": "2D NFL Clicker",
+        "size": "128 KB",
+        "href": "nflfootyclicker.html",
+        "desc": "Click your way to Superbowl Glory - 2D Style!"
+      },
+      {
+        "name": "2D Football Clicker",
+        "size": "98.5 KB",
+        "href": "2dfootyclicker.html",
+        "desc": "Click your way to Football Glory - 2D Style"
+      },
+      {
+        "name": "2D Lunar Clicker",
+        "size": "72.6 KB",
+        "href": "2dlunarclicker.html",
+        "desc": "Click your way to the Moon in the ultimate Space Race - 2D Style!"
+      },
+      {
+        "name": "NFL Clicker",
+        "size": "98.6 KB",
+        "href": "gridironclicker.html",
+        "desc": "Click your way to Superbowl Glory"
+      },
+      {
+        "name": "Lunar Clicker",
+        "size": "68.1 KB",
+        "href": "lunarclicker.html",
+        "desc": "Click your way to the Moon in the ultimate Space Race"
+      },
+      {
+        "name": "Football Clicker",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/footyclicker.html",
+        "desc": "Click your way to Football Glory- Menu Style"
+      },
+      {
+        "name": "Footy Clicker Prototype",
+        "size": "34.2 KB",
+        "href": "footballprototype.html",
+        "desc": "A test to have a gameplay element to the clicking games"
+      }
+    ]
+  },
+  {
+    "name": "Board Game Games",
+    "files": [
+      {
+        "name": "Dice Towers Rules",
+        "size": "25.4 KB",
+        "href": "dicetowers.html",
+        "desc": "The rules to the new Dice stacking game - Dice Towers"
+      },
+      {
+        "name": "The Mob (prototype)",
+        "size": "100 KB",
+        "href": "the_mob.html",
+        "desc": "A Digital version of the future hit board game - The Mob"
+      },
+      {
+        "name": "Bring Your Own Book",
+        "size": "55.8 KB",
+        "href": "byobook.html",
+        "desc": "A Digital version of the Bring Your Own Book board game"
+      },
+      {
+        "name": "Hilt",
+        "size": "27.0 KB",
+        "href": "hilt.html",
+        "desc": "A Digital version of the Hilt board game"
+      }
+    ]
+  },
+  {
+    "name": "Apps, Games and Stuff",
+    "files": [
+      {
+        "name": "Bird",
+        "size": "9.81 KB",
+        "href": "bird.html",
+        "desc": "The ultimate relaxing bird spotting experience"
+      },
+      {
+        "name": "Joy",
+        "size": "21.2 KB",
+        "href": "joy.html",
+        "desc": "An experience to focus on the joy you are bringing with your mission"
+      },
+      {
+        "name": "Tennis Simulator",
+        "size": "121 KB",
+        "href": "tennisx.html",
+        "desc": "A simulator / model that plays out classic tennis matches"
+      },
+      {
+        "name": "Cricket Simulator",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/cricket.html",
+        "desc": "A Cricket game that simulates and models"
+      },
+      {
+        "name": "10 and Done Fantasy",
+        "size": "peteodo.github.io",
+        "href": "https://peteodo.github.io/10-and-done.html",
+        "desc": "A Fantasy football experience without the commitment"
+      }
+    ]
+  },
+  {
+    "name": "Life Stats & Happiness Trackers",
+    "files": [
+      {
+        "name": "2026 Life Tracker",
+        "size": "111 KB",
+        "href": "2026_life_stats.html",
+        "desc": "What I've been up to in 2026"
+      },
+      {
+        "name": "2025 Life Tracker",
+        "size": "72.1 KB",
+        "href": "2025_life_stats.html",
+        "desc": "What I've been up to in 2025"
+      },
+      {
+        "name": "2024 Life Tracker",
+        "size": "74.0 KB",
+        "href": "2024_life_stats.html",
+        "desc": "What I was up to in 2024"
+      },
+      {
+        "name": "Happiness Index - Teen edition",
+        "size": "48.0 KB",
+        "href": "happiness_index_teen.html",
+        "desc": "Want to check out if youre happy - if you're a teen?"
+      },
+      {
+        "name": "Happiness Index",
+        "size": "42.9 KB",
+        "href": "happiness_index.html",
+        "desc": "Want to check out if youre happy?"
+      },
+      {
+        "name": "What's My Jam",
+        "size": "32.1 KB",
+        "href": "jam.html",
+        "desc": "Families account of their favourite Jams"
+      },
+      {
+        "name": "Life Tracker - Mario Style",
+        "size": "97.6 KB",
+        "href": "mario-life-dashboard.html",
+        "desc": "What I've been up to in 2026"
+      },
+      {
+        "name": "World Cup 2026 Watch",
+        "size": "37.3 KB",
+        "href": "wc2026.html",
+        "desc": "What were the best games of the 2026 World Cup - here you go.."
+      }
+    ]
+  },
+  {
+    "name": "MNF Dashboards & Tools",
+    "files": [
+      {
+        "name": "MNF Stats Dashboard",
+        "size": "17.5 KB",
+        "href": "MNF_Stats_Dashboard_Live.html",
+        "desc": "MNF Season 12 In progress stats"
+      },
+      {
+        "name": "MNF Fantasy Dashboard",
+        "size": "17.0 KB",
+        "href": "MNFFantasyDashboardLive.html",
+        "desc": "MNF Season 12 Fantasy points In progress"
+      },
+      {
+        "name": "MNF Team Balancer tool",
+        "size": "41.2 KB",
+        "href": "mnfbalancer.html",
+        "desc": "The gateway to making balanced teams for MNF"
+      },
+      {
+        "name": "MNF Fantasy PIcks Tool",
+        "size": "17.9 KB",
+        "href": "MNFS12_fantasypick.html",
+        "desc": "A tool to help with the selecting of MNF Fantasy teams for Season 12"
+      },
+      {
+        "name": "MNF S11 Podcasts",
+        "size": "12.5 KB",
+        "href": "MNF_Match_Report_Cast.html",
+        "desc": "Season 11 summary podcasts"
+      },
+      {
+        "name": "MNF Stats Dashboard S11",
+        "size": "19.7 KB",
+        "href": "MNF_Stats_Dashboard_S11Archive.html",
+        "desc": "Archive of all the stats from MNF Season 11"
+      }
+    ]
+  },
+  {
+    "name": "Finance & Stocks",
+    "files": [
+      {
+        "name": "Spending Dashboard Tool",
+        "size": "49.0 KB",
+        "href": "spendingdashboard.html",
+        "desc": "A Tool to help you track your spending"
+      },
+      {
+        "name": "Stock Info",
+        "size": "44.8 KB",
+        "href": "stock.html",
+        "desc": "A view of some stocks that have had an up and down 2026"
+      },
+      {
+        "name": "Stock Info - Mario Styled",
+        "size": "50.9 KB",
+        "href": "stock_mario.html",
+        "desc": "A MArio themed view of some stocks that have had an up and down 2026"
+      }
+    ]
+  },
+  {
+    "name": "Other",
+    "files": [
+      {
+        "name": "A To Do list",
+        "size": "18.1 KB",
+        "href": "todolist.html",
+        "desc": "Some To Do things"
+      },
+      {
+        "name": "To Do list",
+        "size": "24.5 KB",
+        "href": "todo.html",
+        "desc": "Other To Do things"
+      },
+      {
+        "name": "About",
+        "size": "10.0 KB",
+        "href": "about.html",
+        "desc": "Some info on me"
+      }
+    ]
+  }
+];
+
+  const content = document.getElementById('content');
+  const search = document.getElementById('search');
+  const count = document.getElementById('count');
+  const filters = document.getElementById('filters');
+  let activeCategory = 'All';
+  let score = 0, coins = 0;
+  const totalFiles = categories.reduce((s, c) => s + c.files.length, 0);
+  const isExternal = (h) => /^https?:\/\//i.test(h);
+  const themes = {
+    'Party & Social Games': 't-party', 'Clicker Games': 't-clicker', 'Board Game Games': 't-board',
+    'Apps, Games and Stuff': 't-apps', 'Life Stats & Happiness Trackers': 't-life',
+    'MNF Dashboards & Tools': 't-mnf', 'Finance & Stocks': 't-finance', 'Other': 't-other'
+  };
+  const icons = {
+    'Party & Social Games': '🎉', 'Clicker Games': '👆', 'Board Game Games': '🎲',
+    'Apps, Games and Stuff': '🕹️', 'Life Stats & Happiness Trackers': '📈',
+    'MNF Dashboards & Tools': '⚽', 'Finance & Stocks': '💰', 'Other': '📦'
+  };
+  document.getElementById('total').textContent = String(totalFiles).padStart(2, '0');
+
+  function resolveHref(file) {
+    if (file.href) return file.href;
+    if (isExternal(file.name)) return file.name;
+    return encodeURI(file.name);
+  }
+
+  function updateScore() {
+    document.getElementById('score').textContent = '$' + String(score).padStart(6, '0');
+    const lit = Math.min(coins, 5);
+    document.getElementById('coins').textContent = '★'.repeat(lit) + '☆'.repeat(5 - lit);
+  }
+  function popup(text, x, y) {
+    const el = document.createElement('div');
+    el.className = 'coin-popup';
+    el.textContent = text;
+    el.style.left = (x - 20) + 'px';
+    el.style.top = (y - 20) + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 800);
+  }
+
+  function renderFilters() {
+    filters.innerHTML = '';
+    ['All', ...categories.map(c => c.name)].forEach(name => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill' + (themes[name] ? ' ' + themes[name] : '') + (activeCategory === name ? ' active' : '');
+      btn.textContent = (icons[name] ? icons[name] + ' ' : '📍 ') + name;
+      btn.addEventListener('click', () => { activeCategory = name; renderFilters(); render(); });
+      filters.appendChild(btn);
+    });
+  }
+
+  function render() {
+    const q = search.value.trim().toLowerCase();
+    content.innerHTML = '';
+    let shown = 0;
+
+    categories.forEach(cat => {
+      if (activeCategory !== 'All' && activeCategory !== cat.name) return;
+      const matched = cat.files.filter(f =>
+        [f.name, f.desc, f.href, f.size].some(v => v && v.toLowerCase().includes(q)));
+      if (!matched.length) return;
+      shown += matched.length;
+
+      const idx = categories.indexOf(cat);
+      const world = document.createElement('section');
+      world.className = 'world ' + (themes[cat.name] || 't-other');
+      world.innerHTML =
+        '<div class="world-banner">' +
+          '<div class="world-icon"></div>' +
+          '<div class="world-text"><div class="world-num"></div><h2 class="world-title"></h2></div>' +
+          '<div class="world-count"><b></b><span></span></div>' +
+        '</div>';
+      world.querySelector('.world-icon').textContent = icons[cat.name] || '📍';
+      world.querySelector('.world-num').textContent = 'DISTRICT ' + (idx + 1);
+      world.querySelector('.world-title').textContent = cat.name;
+      world.querySelector('.world-count b').textContent = matched.length;
+      world.querySelector('.world-count span').textContent = matched.length === 1 ? 'MISSION' : 'MISSIONS';
+
+      const grid = document.createElement('div');
+      grid.className = 'projects';
+
+      matched.forEach(file => {
+        const href = resolveHref(file);
+        const a = document.createElement('a');
+        a.className = 'card';
+        a.href = href;
+        if (isExternal(href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+
+        const h3 = document.createElement('h3'); h3.textContent = file.name;
+        a.appendChild(h3);
+        if (file.desc) { const p = document.createElement('p'); p.textContent = file.desc; a.appendChild(p); }
+        if (file.size) {
+          const m = document.createElement('span');
+          m.className = 'meta';
+          m.textContent = file.size;
+          a.appendChild(m);
+        }
+        a.addEventListener('click', e => {
+          score += 500; coins++; updateScore();
+          const r = a.getBoundingClientRect();
+          popup('+$500', r.left + r.width / 2, r.top);
+          if (!e.ctrlKey && !e.metaKey && a.target !== '_blank') {
+            e.preventDefault();
+            setTimeout(() => { window.location.href = href; }, 350);
+          }
+        });
+        grid.appendChild(a);
+      });
+      world.appendChild(grid);
+      content.appendChild(world);
+    });
+
+    if (!shown) content.innerHTML = '<p class="empty">No missions found<br>Try another district</p>';
+    count.textContent = 'SHOWING ' + shown + ' OF ' + totalFiles;
+  }
+
+  search.addEventListener('input', render);
+  renderFilters();
+  render();
+</script>
+</body>
+</html>
