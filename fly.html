@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squash the Fly</title>
+<meta name="claude:search" content="A one-screen browser game on a plain white background. A fly buzzes around, lands now and then, and you click or tap the middle of it while it is still to squash it. Miss and it takes off for a few more seconds. Like a simple whack-a-mole or reflex tapping game.">
+<style>
+  :root { color-scheme: light; --bg: #ffffff; --ink: #8a8a8a; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  html, body { height: 100%; margin: 0; background: var(--bg); overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Ccircle cx='4' cy='4' r='1.9' fill='%23a6a6a6' stroke='white' stroke-width='0.7'/%3E%3C/svg%3E") 4 4, crosshair; background: var(--bg); }
+  #hud { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  #end { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.85); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #333; padding: 16px; text-align: center; }
+  #end[hidden] { display: none; }
+  #end .card { background: #fff; border: 1.5px solid #d4d4d4; border-radius: 16px; padding: 28px 32px; max-width: 340px; cursor: default; }
+  #end h1 { font-size: 16px; font-weight: 600; margin: 0 0 6px; color: #777; }
+  #etime { font-size: 48px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  #erec { margin: 10px 0 22px; font-size: 15px; line-height: 1.4; color: #555; }
+  #end .btns { display: flex; gap: 10px; justify-content: center; }
+  #end button { font: inherit; font-size: 15px; padding: 10px 20px; border-radius: 999px; border: 1.5px solid #555; background: #fff; color: #333; cursor: pointer; }
+  #end button.primary { background: #333; color: #fff; }
+  #end button:focus-visible { outline: 3px solid #8aa8d6; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="sq">Squashed 0</div><div id="ms">Missed 0</div><div id="tm">Time 0.0 s</div></div>
+<div id="end" hidden><div class="card"><h1>10 flies squashed</h1><div id="etime"></div><div id="erec"></div><div class="btns"><button id="cont" type="button">Continue</button><button id="again" type="button" class="primary">Restart</button></div></div></div>
+<script>
+(function () {
+  var cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  var W, H, S, M, dpr;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    M = Math.max(1, Math.min(2.2, Math.min(W, H) / 380));
+    S = M / 5;
+  }
+  window.addEventListener('resize', resize); resize();
+
+  var R = Math.random, PI = Math.PI;
+  var HIT = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 7 : 4;
+  function wrap(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  var squashed = 0, missed = 0, flies = [], splats = [], rings = [], clock = 0;
+  var paused = false, playTime = 0, endIn = 0, finalTime = 0, bestMem = null, KEY = 'flysquash-best-10';
+
+  function newWp(f) {
+    var m = 50 * M;
+    f.wx = m + R() * Math.max(1, W - 2 * m);
+    f.wy = m + R() * Math.max(1, H - 2 * m);
+    f.wpT = 0.3 + R() * 0.7;
+  }
+  function spawn() {
+    var side = Math.floor(R() * 4), p = 50 * M, x, y;
+    if (side === 0) { x = -p; y = R() * H; }
+    else if (side === 1) { x = W + p; y = R() * H; }
+    else if (side === 2) { x = R() * W; y = -p; }
+    else { x = R() * W; y = H + p; }
+    var f = { x: x, y: y, ang: Math.atan2(H / 2 - y, W / 2 - x), speed: 260 * M, state: 'flying',
+              timer: 3 + R() * 2, seed: R() * 10, entering: true, dead: 0 };
+    newWp(f);
+    return f;
+  }
+  flies.push(spawn());
+
+  function takeoff(f, startled, cx, cy) {
+    f.state = 'flying';
+    if (startled) {
+      f.timer = 3 + R() * 2.5;
+      f.ang = Math.atan2(f.y - cy, f.x - cx) + (R() - 0.5) * 1.4;
+      f.speed = 420 * M;
+    } else {
+      f.timer = 2.5 + R() * 2.5;
+      f.ang = R() * 2 * PI;
+      f.speed = 120 * M;
+    }
+    newWp(f);
+  }
+
+  function update(dt) {
+    if (paused) return;
+    clock += dt;
+    playTime += dt; hudTime.textContent = 'Time ' + playTime.toFixed(1) + ' s';
+    if (endIn > 0) { endIn -= dt; if (endIn <= 0) showEnd(); }
+    for (var j = splats.length - 1; j >= 0; j--) { splats[j].age += dt; if (splats[j].age > 3.8) splats.splice(j, 1); }
+    for (var i = rings.length - 1; i >= 0; i--) { rings[i].t += dt; if (rings[i].t > 0.4) rings.splice(i, 1); }
+    for (var n = 0; n < flies.length; n++) updateFly(flies[n], n, dt);
+  }
+
+  function updateFly(f, idx, dt) {
+    var m = 30 * M;
+    if (f.state === 'dead') {
+      f.dead -= dt;
+      if (f.dead <= 0) flies[idx] = spawn();
+      return;
+    }
+    if (f.state === 'flying') {
+      f.wpT -= dt;
+      if (f.wpT <= 0 || Math.hypot(f.wx - f.x, f.wy - f.y) < 30 * M) newWp(f);
+      var want = Math.atan2(f.wy - f.y, f.wx - f.x), turn = 8 * dt;
+      f.ang += clamp(wrap(want - f.ang), -turn, turn) + (R() - 0.5) * 5 * dt;
+      var target = M * (230 + 110 * Math.sin(clock * 6 + f.seed));
+      f.speed += (target - f.speed) * Math.min(1, dt * 5);
+      f.timer -= dt;
+      if (f.timer <= 0 && !f.entering) f.state = 'landing';
+    } else if (f.state === 'landing') {
+      f.speed *= Math.exp(-dt * 5);
+      if (f.speed < 6 * M) { f.speed = 0; f.state = 'landed'; f.timer = 1.8 + R() * 1.8; }
+    } else if (f.state === 'landed') {
+      f.timer -= dt;
+      if (cur.on && squashed > 0) {
+        var lv = Math.min(squashed, 15);
+        if (Math.hypot(cur.x - f.x, cur.y - f.y) < (16 + 2 * lv) * M && R() < 0.12 * lv * dt) { takeoff(f, true, cur.x, cur.y); return; }
+      }
+      if (f.timer <= 0) takeoff(f, false);
+    }
+    f.x += Math.cos(f.ang) * f.speed * dt;
+    f.y += Math.sin(f.ang) * f.speed * dt;
+    if (f.entering) {
+      if (f.x > m && f.x < W - m && f.y > m && f.y < H - m) f.entering = false;
+    } else {
+      f.x = clamp(f.x, m, W - m); f.y = clamp(f.y, m, H - m);
+    }
+  }
+
+  function isHit(f, x, y) {
+    var dx = x - f.x, dy = y - f.y;
+    if (Math.hypot(dx, dy) > HIT) return false;
+    var c = Math.cos(f.ang), sn = Math.sin(f.ang), lx = dx * c + dy * sn, ly = -dx * sn + dy * c, s = S;
+    for (var w = -1; w <= 1; w += 2) {
+      var a = w * (PI - 0.25), cx = -5 * s + Math.cos(a) * 11 * s, cy = w * 5 * s + Math.sin(a) * 11 * s;
+      var px = lx - cx, py = ly - cy, ca = Math.cos(a), sa = Math.sin(a);
+      var u = px * ca + py * sa, v = -px * sa + py * ca;
+      if ((u * u) / (196 * s * s) + (v * v) / (42.25 * s * s) <= 1) return false;
+    }
+    return true;
+  }
+
+  function canHit(f) { return f.state === 'landed' || (f.state === 'landing' && f.speed < 40 * M); }
+
+  function squash(f) {
+    squashed++; document.getElementById('sq').textContent = 'Squashed ' + squashed;
+    var drops = [], jit = [], i;
+    for (i = 0; i < 24; i++) jit.push(0.8 + R() * 0.4);
+    for (i = 0; i < 9; i++) drops.push({ a: R() * 2 * PI, d: (34 + R() * 16) * M, r: (2 + R() * 2.5) * M });
+    splats.push({ x: f.x, y: f.y, ang: f.ang, age: 0, drops: drops, jit: jit, tilt: (R() - 0.5) * 0.35 });
+    f.state = 'dead'; f.dead = 1.3;
+    if (squashed === 3) flies.push(spawn());
+    if (squashed === 10) { finalTime = playTime; endIn = 1.1; }
+  }
+
+  var endEl = document.getElementById('end'), hudTime = document.getElementById('tm');
+
+  function fmt(t) { return t < 60 ? t.toFixed(1) + ' s' : Math.floor(t / 60) + ' min ' + (t % 60).toFixed(1) + ' s'; }
+
+  function showEnd() {
+    var best = bestMem;
+    try { var v = parseFloat(localStorage.getItem(KEY)); if (isFinite(v) && (best === null || v < best)) best = v; } catch (err) {}
+    var rec = best === null || finalTime < best;
+    if (rec) { try { localStorage.setItem(KEY, String(finalTime)); } catch (err) {} }
+    bestMem = rec ? finalTime : best;
+    document.getElementById('etime').textContent = fmt(finalTime);
+    document.getElementById('erec').textContent = best === null ? 'First run. This is the time to beat.' : rec ? 'New record! Previous best was ' + fmt(best) + '.' : 'Not a record. Your best is ' + fmt(best) + '.';
+    paused = true; endEl.hidden = false;
+  }
+
+  document.getElementById('cont').addEventListener('click', function () { endEl.hidden = true; paused = false; });
+  document.getElementById('again').addEventListener('click', function () {
+    endEl.hidden = true; paused = false; squashed = 0; missed = 0; playTime = 0; endIn = 0;
+    document.getElementById('sq').textContent = 'Squashed 0'; document.getElementById('ms').textContent = 'Missed 0';
+    flies = [spawn()]; splats = []; rings = [];
+  });
+
+  function onPress(e) {
+    e.preventDefault();
+    if (paused) return;
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, landed = [], i, f;
+    for (i = 0; i < flies.length; i++) {
+      f = flies[i];
+      if (!canHit(f)) continue;
+      landed.push(f);
+      if (isHit(f, x, y)) { squash(f); return; }
+    }
+    rings.push({ x: x, y: y, t: 0 });
+    if (landed.length) {
+      missed++; document.getElementById('ms').textContent = 'Missed ' + missed;
+      for (i = 0; i < landed.length; i++) takeoff(landed[i], true, x, y);
+    }
+  }
+  var cur = { x: 0, y: 0, on: false };
+  cv.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var r = cv.getBoundingClientRect(); cur.x = e.clientX - r.left; cur.y = e.clientY - r.top; cur.on = true;
+  });
+  cv.addEventListener('pointerleave', function () { cur.on = false; });
+  cv.addEventListener('pointerdown', onPress);
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  function ell(x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 2 * PI); }
+
+  function drawFly(f) {
+    var s = S, flying = f.state === 'flying' || (f.state === 'landing' && f.speed > 40 * M);
+    var ow = Math.max(1, 2 * s), INK = '#17171c', BODY = '#44444f';
+    ctx.save();
+    ctx.translate(f.x, f.y); ctx.rotate(f.ang);
+    ctx.fillStyle = 'rgba(0,0,0,' + (flying ? 0.05 : 0.08) + ')';
+    if (flying) ell(-6 * s, 14 * s, 14 * s, 6 * s); else ell(-3 * s, 3 * s, 20 * s, 13 * s);
+    ctx.fill();
+    // stubby legs
+    var groom = !flying && Math.sin(clock * 0.9 + f.seed) > 0.3, reach = flying ? 0.6 : 1;
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, 2.6 * s); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var k = -1; k <= 1; k += 2) {
+      for (var i = 0; i < 3; i++) {
+        var ax = (4 - i * 6) * s, ex = ax + (1 - i) * 4 * s, ey = k * 14 * s * reach;
+        if (groom && i === 0) { ex = 10 * s + Math.sin(clock * 28 + k) * 2.5 * s; ey = k * 5 * s; }
+        ctx.beginPath(); ctx.moveTo(ax, k * 5 * s); ctx.lineTo(ex, ey); ctx.stroke();
+      }
+    }
+    ctx.lineWidth = ow; ctx.strokeStyle = INK;
+    // round abdomen with stripes
+    ctx.fillStyle = BODY; ell(-12 * s, 0, 11 * s, 10 * s); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath(); ctx.arc(-12 * s, 0, 6 * s, 1.9, 4.38); ctx.stroke();
+    ctx.strokeStyle = INK;
+    // thorax (the back) with a bright target spot
+    ctx.fillStyle = BODY; ell(0, 0, 10 * s, 10 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd23f'; ell(0, 0, HIT * 0.6, HIT * 0.6); ctx.fill();
+    // big soft wings
+    var off = flying ? 0.7 + 0.35 * Math.sin(clock * 50) : PI / 2 - 0.25;
+    for (var w = -1; w <= 1; w += 2) {
+      var a = w * (PI / 2 + off), ay2 = w * 5 * s, bx = flying ? -1 * s : -5 * s;
+      ctx.fillStyle = 'rgba(190,225,255,0.7)'; ctx.strokeStyle = '#4f78a8'; ctx.lineWidth = ow;
+      ell(bx + Math.cos(a) * 11 * s, ay2 + Math.sin(a) * 11 * s, 14 * s, 6.5 * s, a); ctx.fill(); ctx.stroke();
+    }
+    // oversized head, googly eyes
+    ctx.strokeStyle = INK; ctx.lineWidth = ow; ctx.fillStyle = BODY;
+    ell(12 * s, 0, 9 * s, 9 * s); ctx.fill(); ctx.stroke();
+    for (var e = -1; e <= 1; e += 2) {
+      ctx.fillStyle = '#fff'; ell(14 * s, e * 4.6 * s, 4.6 * s, 4.6 * s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK; ell(15.6 * s, e * 4.6 * s, 2.1 * s, 2.1 * s); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function back(t) { t = clamp(t, 0, 1); return 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2); }
+
+  function drawSplat(sp) {
+    var u = M, age = sp.age, INK = '#000', i;
+    var alpha = age < 2.2 ? 1 : Math.max(0, 1 - (age - 2.2) / 1.5);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.translate(sp.x, sp.y); ctx.rotate(sp.ang); ctx.scale(back(age / 0.25), back(age / 0.25));
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = 2 * u; ctx.strokeStyle = INK; ctx.fillStyle = '#000';
+    ctx.beginPath();
+    for (i = 0; i < 24; i++) {
+      var a = i * PI / 12, rr = (i % 2 ? 14 : 25) * u * sp.jit[i];
+      if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (i = 0; i < sp.drops.length; i++) {
+      var d = sp.drops[i]; ctx.beginPath(); ctx.arc(Math.cos(d.a) * d.d, Math.sin(d.a) * d.d, d.r, 0, 2 * PI); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.4 * u;
+    ell(-4 * u, -9 * u, 7 * u, 3 * u, -0.3); ctx.fill(); ctx.stroke();
+    ell(-4 * u, 9 * u, 7 * u, 3 * u, 0.3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6 * u;
+    ell(0, 0, 11 * u, 8 * u); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.4 * u;
+    for (var e = -1; e <= 1; e += 2) {
+      var ex = 4 * u, ey = e * 3.2 * u, q = 1.6 * u;
+      ctx.beginPath(); ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q); ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q); ctx.stroke();
+    }
+    ctx.restore();
+    var ta = Math.max(0, 1 - (age - 1.6) / 0.8);
+    if (ta > 0) {
+      var fs = 15 * u + 8, label = 'Squashed!';
+      ctx.save(); ctx.globalAlpha = ta;
+      ctx.font = '900 italic ' + fs + 'px "Arial Black", Impact, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      var tw = ctx.measureText(label).width * 1.1, t = back((age - 0.05) / 0.3);
+      var tx = clamp(sp.x, tw / 2 + 8, W - tw / 2 - 8), ty = Math.max(fs, sp.y - 40 * u - age * 10);
+      ctx.translate(tx, ty); ctx.rotate(sp.tilt); ctx.scale(t, t);
+      ctx.lineWidth = fs * 0.3; ctx.strokeStyle = '#fff'; ctx.strokeText(label, 0, 0);
+      ctx.fillStyle = '#000'; ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (var q = 0; q < splats.length; q++) drawSplat(splats[q]);
+    for (var i = 0; i < rings.length; i++) {
+      var r = rings[i], k = r.t / 0.4;
+      ctx.strokeStyle = 'rgba(0,0,0,' + (0.25 * (1 - k)) + ')'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 8 + k * 30, 0, 2 * PI); ctx.stroke();
+    }
+    for (var z = 0; z < flies.length; z++) if (flies[z].state !== 'dead') drawFly(flies[z]);
+  }
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(dt); draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
