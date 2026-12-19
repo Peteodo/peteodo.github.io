@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lacuna v2.1 – a 2-player lantern game</title>
+<meta name="claude:search" content="Lacuna is a two-player abstract strategy game played in the browser on a round night pond scattered with glowing lanterns in seven colours. Choose a lantern style: flowers, sacred geometry runes, sci-fi beacons or Celtic knot designs. Players draw straight lines between matching lanterns, place a pawn on the line and collect both, then leftovers go to the nearest pawn in a slow animated finale. Play against a friend on one screen, against a CPU with two skill levels, or play a friend over several days by sharing WhatsApp codes.">
+<style>
+  :root{
+    --bg:#0a1020; --panel:#111a30; --panel2:#17233f; --text:#e7eefc; --muted:#8fa2c8;
+    --ember:#ff9f1a; --frost:#bfe0ff; --line:#26365d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{min-height:100vh;display:flex;justify-content:center;padding:14px}
+  .app{display:flex;gap:14px;max-width:1220px;width:100%;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+  .stage{flex:1 1 560px;min-width:0;max-width:820px}
+  canvas{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair;background:#050914;border-radius:16px}
+  .panel{flex:0 0 350px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px;width:100%;max-width:100%}
+  @media(min-width:1000px){.panel{width:350px}}
+  h1{margin:0;font-size:22px;letter-spacing:.04em}
+  h1 .v{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px;border:1px solid var(--line);padding:1px 6px;border-radius:8px;vertical-align:middle}
+  h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:2px}
+  .turn{padding:10px 12px;border-radius:12px;background:var(--panel2);border:2px solid var(--line);transition:.2s}
+  .turn.p0{border-color:var(--ember)} .turn.p1{border-color:var(--frost)}
+  .turn b{font-size:16px}
+  .status{font-size:13px;color:var(--muted);margin-top:4px;min-height:34px;line-height:1.35}
+  .pawns{display:flex;gap:18px;font-size:13px;color:var(--muted)}
+  .pawnrow{display:flex;align-items:center;gap:6px}
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #0004}
+  .dot.e{background:var(--ember)} .dot.f{background:var(--frost)} .dot.used{opacity:.18}
+
+  /* scoreboard */
+  .sbhead{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+  .sbhead .e{color:var(--ember)} .sbhead .f{color:var(--frost)}
+  .sb{position:relative;width:100%;border-radius:12px;background:#0c1528;border:1px solid var(--line);padding:4px 0}
+  .srow{position:relative;height:28px;border-radius:8px;transition:background .6s}
+  .srow.won0{background:linear-gradient(90deg,rgba(255,159,26,.40),transparent 58%)}
+  .srow.won1{background:linear-gradient(270deg,rgba(191,224,255,.34),transparent 58%)}
+  .scnt{position:absolute;top:4px;width:22px;height:20px;line-height:20px;text-align:center;font-size:12px;font-weight:700;color:var(--muted);border-radius:6px;transition:.4s}
+  .scnt.l{left:2px} .scnt.r{right:2px}
+  .scnt.win0{background:var(--ember);color:#0a1020;box-shadow:0 0 8px var(--ember)}
+  .scnt.win1{background:var(--frost);color:#0a1020;box-shadow:0 0 8px var(--frost)}
+  .ctr{position:absolute;top:5.5px;width:17px;height:17px;background-size:100% 100%;background-repeat:no-repeat;
+       transition:left .9s cubic-bezier(.3,.7,.2,1);filter:drop-shadow(0 0 2px var(--cc))}
+  .ctr.pop{animation:pop .8s}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.7)}100%{transform:scale(1)}}
+  .wonline{font-size:12px;color:var(--muted);margin-top:6px;text-align:center}
+  .wonline b.e{color:var(--ember)} .wonline b.f{color:var(--frost)}
+
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+  button:hover{border-color:#4a6199}
+  button.primary{background:#2a4bd7;border-color:#3d5df0}
+  button[hidden]{display:none}
+  label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+  .legend{font-size:12px;color:var(--muted);margin:-6px 0 0 26px}
+  .legend b.g{color:#ffd24a} .legend b.w{color:#bfe0ff}
+  details{font-size:13px;color:var(--muted);line-height:1.45}
+  summary{cursor:pointer;color:var(--text)}
+  details ul{padding-left:18px;margin:8px 0 0}
+  .result{display:none;padding:12px;border-radius:12px;background:linear-gradient(135deg,#1b2a55,#2a1f55);border:1px solid #4a5fbf;text-align:center}
+  .result.show{display:block}
+  .result h2{margin:0 0 4px;font-size:20px}
+
+  .stage{position:relative}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,9,20,.78);backdrop-filter:blur(3px);border-radius:16px;z-index:5;padding:12px}
+  .overlay[hidden]{display:none}
+  .card{width:min(440px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .card h2{margin:0;font-size:26px;letter-spacing:.06em}
+  .card h2 small{font-size:12px;color:var(--muted);letter-spacing:0;font-weight:600;margin-left:6px}
+  .card p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+  .card .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;padding:10px 8px;border-radius:10px;font-size:14px}
+  .seg button.active{background:#2a4bd7;border-color:#3d5df0;color:#fff}
+  .seg button small{display:block;font-size:11px;opacity:.75;font-weight:400}
+  .card .go{padding:12px;font-size:16px;font-weight:700}
+  .seg.grid{display:grid;grid-template-columns:1fr 1fr}
+  .seg button .pv{display:flex;justify-content:center;margin-top:6px}
+  .seg button .pv img{width:21px;height:21px}
+  .card{max-height:100%;overflow:auto}
+  label.sel{justify-content:space-between}
+  select{font:inherit;font-size:13px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 6px;max-width:190px}
+  .sbhead{align-items:center}
+  .sbhead i{font-style:normal;display:inline-block;min-width:22px;text-align:center;padding:1px 7px;margin:0 4px;border-radius:9px;color:#0a1020;font-size:13px;font-weight:800;letter-spacing:0}
+  .sbhead .e i{background:var(--ember);box-shadow:0 0 8px rgba(255,159,26,.55)}
+  .sbhead .f i{background:var(--frost);box-shadow:0 0 8px rgba(191,224,255,.5)}
+  .sbhead .mid{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:none}
+  .modeline{font-size:12px;color:var(--muted);margin-top:-8px}
+  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .heatsw{position:absolute;left:12px;bottom:12px;z-index:4;display:flex;align-items:center;gap:8px;background:rgba(17,26,48,.92);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 8px;font-size:13px;color:var(--text);cursor:pointer;user-select:none}
+  .heatsw[hidden]{display:none} .heatsw input{display:none}
+  .heatsw .sw{width:34px;height:20px;border-radius:999px;background:#26365d;position:relative;transition:.2s}
+  .heatsw .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#e7eefc;transition:.2s}
+  .heatsw input:checked+.sw{background:#ff7a1a} .heatsw input:checked+.sw::after{left:16px}
+  .heatsw i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:-2px}
+  .bar.hi{bottom:62px}
+  .seg.m{flex-wrap:wrap} .seg.m button{flex:1 1 30%;font-size:13px}
+  .bar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:4;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:rgba(17,26,48,.95);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:13px;color:var(--muted);box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:calc(100% - 16px)}
+  .bar[hidden]{display:none}
+  a.btn{font-size:13px;background:#2a4bd7;border:1px solid #3d5df0;color:#fff;border-radius:10px;padding:8px 12px;text-decoration:none}
+  #sendbar{flex-direction:column;align-items:stretch;width:min(560px,calc(100% - 16px))} .br{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center} #sendbar .br:last-of-type{flex-wrap:nowrap}
+  #joinIn,#replyIn{flex:1;min-width:0;font:inherit;font-size:13px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .jm{font-size:12px;color:#ff9f9f} .sv{display:flex;gap:6px;margin-top:6px} .sv button:first-child{flex:1;text-align:left}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage"><canvas id="c" width="760" height="708"></canvas>
+    <div class="bar" id="movebar" hidden><button class="primary" id="confirmBtn">Confirm &amp; send via WhatsApp</button><button id="undoBtn">Undo</button></div>
+    <div class="bar" id="sendbar" hidden><div class="br"><span id="sendtxt"></span><a class="btn" id="waLink" target="_blank" rel="noopener">Send via WhatsApp</a><button id="copyBtn">Copy message</button></div><div class="br"><input id="replyIn" placeholder="Paste your friend’s reply here"><button id="replyBtn">Load reply</button></div><div class="jm" id="replyMsg"></div></div>
+    <label class="heatsw" id="heatSw" hidden><input type="checkbox" id="optHeat"><span class="sw"></span>Heatmap <i style="background:#ff8a1f"></i><i style="background:#4aa8ff"></i></label>
+    <div class="overlay" id="start">
+      <div class="card">
+        <h2>LACUNA<small>v2.1</small></h2>
+        <p>Glowing lanterns float on a night pond. Link two matching lanterns with a clear line, drop a pawn on it and take both. Leftovers go to the nearest pawn, and the most colours wins.</p>
+        <div>
+          <div class="lbl">Game mode</div>
+          <div class="seg m">
+            <button data-mode="pvp">Player vs Player<small>two people, one screen</small></button>
+            <button data-mode="friend">Vs a Friend<small>play over a few days</small></button>
+            <button data-mode="ai">Player vs CPU<small>play the computer</small></button>
+          </div>
+        </div>
+        <div id="aiopts">
+          <div class="lbl">CPU skill</div>
+          <div class="seg" style="margin-bottom:12px">
+            <button data-lvl="1">Easy<small>plays loosely</small></button>
+            <button data-lvl="2">Hard<small>looks ahead</small></button>
+          </div>
+          <div class="lbl">You play</div>
+          <div class="seg">
+            <button data-side="0">Ember<small>moves first</small></button>
+            <button data-side="1">Frost<small>moves second</small></button>
+          </div>
+        </div>
+        <div id="friendopts" style="display:none">
+          <p>Play over a few days. You are Ember and move first. After each move, send your friend the code on WhatsApp.</p>
+          <div class="lbl" style="margin-top:12px">Join a game</div>
+          <div class="row"><input id="joinIn" placeholder="Paste your friend’s message or code"><button id="joinBtn">Load</button></div>
+          <div class="jm" id="joinMsg"></div><div id="saved"></div>
+        </div>
+        <button class="primary go" id="startBtn">Start</button>
+        <button id="resumeBtn" hidden>Back to current game</button>
+      </div>
+    </div></div>
+  <aside class="panel">
+    <h1>LACUNA<span class="v">v2.1</span><small>Lanterns on a night pond · 2 players</small></h1>
+    <div class="modeline" id="modeline"></div>
+
+    <div class="turn p0" id="turn">
+      <b id="turnName">Ember's turn</b>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="pawns">
+      <div class="pawnrow"><span style="color:var(--ember)">Ember</span><span id="pe"></span></div>
+      <div class="pawnrow"><span style="color:var(--frost)">Frost</span><span id="pf"></span></div>
+    </div>
+
+    <div>
+      <div class="sbhead"><span class="e">◀ Ember <i id="wcE">0</i></span><span class="mid">colours won</span><span class="f"><i id="wcF">0</i> Frost ▶</span></div>
+      <div class="sb" id="sb"></div>
+    </div>
+
+    <div class="result" id="result"></div>
+
+    <div class="row">
+      <button class="primary" id="newBtn">New game</button>
+      <button id="menuBtn">Menu</button>
+      <button id="skipBtn" hidden>Skip animation</button>
+    </div>
+
+    <label><input type="checkbox" id="optSphere"> Show pawn spheres of influence</label>
+    <label><input type="checkbox" id="optCount" checked> Show lanterns collected per pawn (resolution)</label>
+    <label><input type="checkbox" id="optOwner" checked> Glow lanterns by nearest pawn</label>
+    <div class="legend">Glow: <b class="g">gold</b> = closest to Ember, <b class="w">pale blue</b> = closest to Frost</div>
+    <label><input type="checkbox" id="optLines"> Show all legal lines</label>
+    <label class="sel">Lantern style <select id="styleSel"></select></label>
+
+    <details>
+      <summary>How to play</summary>
+      <ul>
+        <li>There are seven colours, and each has its own symbol in the lantern style you choose (flowers, sacred geometry, sci-fi beacons or Celtic knots).</li>
+        <li>Pick two lanterns of the <b>same colour and symbol</b> with a clear straight line between them (no lantern or pawn touching the line).</li>
+        <li>Place a pawn anywhere along that line. You collect both lanterns.</li>
+        <li>At an intersection of two lines you choose which pair to take.</li>
+        <li>After all 12 pawns are down (or a player has no legal line), each lantern still on the pond goes to the <b>nearest pawn</b>. The finale starts at one lantern and chains outwards to its neighbours.</li>
+        <li>4+ of a colour wins that colour. Win 4+ colours to win the game.</li>
+        <li><b>Spheres of influence</b> shade the area closest to each pawn, so you can see which leftover lanterns it would win right now.</li>
+        <li>On touch screens, tap once to preview, tap again to place.</li>
+      </ul>
+    </details>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const W = 760, R = 342, CX = W/2, CY = R + 12, H = 2*R + 24; // board 5% smaller and sitting a little higher
+  const TR = 12, FS = 0.8, PR = 10, PAWNS = 6, NCOL = 7, PER = 7; // lanterns are 20% smaller (FS); board unchanged
+  const TAU = Math.PI*2;
+  const COLORS = [
+    {name:'Red',    flower:'poppy',           c:'#ff3b3b'},
+    {name:'Yellow', flower:'sunflower',       c:'#ffe033'},
+    {name:'Green',  flower:'lotus',           c:'#3ddc6a'},
+    {name:'Blue',   flower:'forget-me-not',   c:'#3a9bff'},
+    {name:'Indigo', flower:'morning glory',   c:'#5b50e8'},
+    {name:'Violet', flower:'lily',            c:'#b060f0'},
+    {name:'Pink',   flower:'cherry blossom',  c:'#ff7ac8'},
+  ];
+  const PL = [
+    {name:'Ember', c:'#ff9f1a', rgb:[255,159,26],  grgb:[255,159,26]},
+    {name:'Frost', c:'#bfe0ff', rgb:[150,205,255], grgb:[190,225,255]},
+  ];
+  const STEP_MS = 1650; // one lantern per step (80% of the previous speed)
+  const GLOW = 0.7; // glow strength (reduced 30% from v0.6)
+
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const $ = id => document.getElementById(id);
+
+  let tokens, pawns, turn, pawnsLeft, phase, pairs, hover, pending, lastLine, preview;
+  let queue, qi, qStart, endReason, flash, finalText, sb, wonState;
+  let mode='pvp', aiLevel=1, human=0, aiBusy=false, menuOpen=true, gameId=0, styleSet=0, pillPop=-1e9, wcNow=[0,0], wcBump=[-1e9,-1e9], bestPawn=null;
+  const SS = 3, SW = Math.ceil(W/SS), SH = Math.ceil(H/SS);
+  const sphereCv = document.createElement('canvas'); sphereCv.width = SW; sphereCv.height = SH;
+  let spherePawns = -1;
+  let heatFor = -1; const heatCv = document.createElement('canvas'); heatCv.width = SW; heatCv.height = SH;
+
+  /* ---------- colour helpers ---------- */
+  function hex2rgb(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+  function mix(h,t,to){ const a=hex2rgb(h), b=hex2rgb(to); return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`; }
+  const dark = (c,t=.5)=>mix(c,t,'#000000'), light = (c,t=.4)=>mix(c,t,'#ffffff');
+
+  /* ---------- flower artwork (each colour has its own flower) ---------- */
+  function pg(g,c,y0=-2,y1=-16){
+    const gr=g.createLinearGradient(0,y0,0,y1);
+    gr.addColorStop(0,dark(c,.35)); gr.addColorStop(.5,c); gr.addColorStop(1,light(c,.28));
+    return gr;
+  }
+  function pointed(g,len,wid,base=0){
+    g.beginPath(); g.moveTo(0,-base);
+    g.bezierCurveTo(wid*1.1,-base-len*.25, wid*.9,-len*.78, 0,-len);
+    g.bezierCurveTo(-wid*.9,-len*.78, -wid*1.1,-base-len*.25, 0,-base);
+    g.closePath();
+  }
+  function heart(g,len,wid,base=0){
+    g.beginPath(); g.moveTo(0,-base);
+    g.bezierCurveTo(wid*1.25,-len*.3, wid*1.05,-len*1.08, wid*.14,-len*.93);
+    g.lineTo(0,-len*.8); g.lineTo(-wid*.14,-len*.93);
+    g.bezierCurveTo(-wid*1.05,-len*1.08, -wid*1.25,-len*.3, 0,-base);
+    g.closePath();
+  }
+  const dot = (g,x,y,r,f)=>{ g.fillStyle=f; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); };
+
+  const FLOWER_DRAW = [
+    // 0 RED – poppy: four broad overlapping petals, dark centre ringed with stamens
+    (g,c)=>{
+      for(let i=0;i<4;i++){
+        g.save(); g.rotate(i*Math.PI/2+Math.PI/4);
+        g.beginPath(); g.ellipse(0,-8.3,8.4,8.4,0,0,TAU);
+        g.fillStyle=pg(g,c,-1,-16.7); g.fill();
+        g.lineWidth=.6; g.strokeStyle=dark(c,.55); g.stroke();
+        g.beginPath(); g.moveTo(0,-3); g.quadraticCurveTo(1.2,-9,0,-14);
+        g.moveTo(-3,-5); g.quadraticCurveTo(-4,-9,-4.5,-12);
+        g.moveTo(3,-5); g.quadraticCurveTo(4,-9,4.5,-12);
+        g.lineWidth=.45; g.strokeStyle=dark(c,.5); g.globalAlpha=.5; g.stroke(); g.globalAlpha=1;
+        g.restore();
+      }
+      dot(g,0,0,3.7,'#2a0b10'); dot(g,0,0,1.7,'#5a2229');
+      for(let i=0;i<10;i++){ const a=i*TAU/10; dot(g,Math.cos(a)*5.4,Math.sin(a)*5.4,.75,'#1a0508'); }
+    },
+    // 1 YELLOW – sunflower: many thin pointed petals, seeded brown disc
+    (g,c)=>{
+      const N=14;
+      for(let i=0;i<N;i++){ g.save(); g.rotate((i+.5)*TAU/N); pointed(g,16.4,3.4,3);
+        g.fillStyle=dark(c,.22); g.fill(); g.lineWidth=.4; g.strokeStyle=dark(c,.6); g.stroke(); g.restore(); }
+      for(let i=0;i<N;i++){ g.save(); g.rotate(i*TAU/N); pointed(g,14.6,3.1,3);
+        g.fillStyle=pg(g,c,-3,-15); g.fill(); g.lineWidth=.4; g.strokeStyle=dark(c,.5); g.stroke(); g.restore(); }
+      dot(g,0,0,5.6,'#4a2a10');
+      g.lineWidth=.8; g.strokeStyle='#8a5a22'; g.beginPath(); g.arc(0,0,5.3,0,TAU); g.stroke();
+      for(let i=1;i<=13;i++){ const r=Math.sqrt(i)*1.38, a=i*2.4; dot(g,Math.cos(a)*r,Math.sin(a)*r,.55,'#c79457'); }
+    },
+    // 2 GREEN – lotus: three layers of pointed petals, pale seed pod
+    (g,c)=>{
+      for(let i=0;i<8;i++){ g.save(); g.rotate(i*TAU/8); pointed(g,16.6,5.4,1);
+        g.fillStyle=dark(c,.3); g.fill(); g.lineWidth=.5; g.strokeStyle=dark(c,.65); g.stroke(); g.restore(); }
+      for(let i=0;i<8;i++){ g.save(); g.rotate((i+.5)*TAU/8); pointed(g,13.4,5,1);
+        g.fillStyle=pg(g,c,-1,-13.4); g.fill(); g.lineWidth=.5; g.strokeStyle=dark(c,.55); g.stroke();
+        g.beginPath(); g.moveTo(0,-3); g.lineTo(0,-10.5); g.lineWidth=.5; g.strokeStyle=light(c,.5); g.stroke(); g.restore(); }
+      for(let i=0;i<6;i++){ g.save(); g.rotate(i*TAU/6); pointed(g,8.6,3.8,.5);
+        g.fillStyle=light(c,.45); g.fill(); g.lineWidth=.4; g.strokeStyle=dark(c,.4); g.stroke(); g.restore(); }
+      dot(g,0,0,2.9,'#fff6a3'); dot(g,0,0,1.5,'#d9b800');
+      for(let i=0;i<6;i++){ const a=i*TAU/6; dot(g,Math.cos(a)*2,Math.sin(a)*2,.4,'#8a6f00'); }
+    },
+    // 3 BLUE – forget-me-not: five round petals, yellow eye in a darker ring
+    (g,c)=>{
+      for(let i=0;i<5;i++){
+        g.save(); g.rotate(i*TAU/5);
+        g.beginPath(); g.arc(0,-9.4,6.5,0,TAU);
+        g.fillStyle=pg(g,c,-3,-16); g.fill(); g.lineWidth=.6; g.strokeStyle=dark(c,.5); g.stroke();
+        g.beginPath(); g.arc(-1.8,-11.6,1.6,0,TAU); g.fillStyle=light(c,.55); g.globalAlpha=.55; g.fill(); g.globalAlpha=1;
+        g.restore();
+      }
+      dot(g,0,0,4.9,dark(c,.35)); dot(g,0,0,3.4,'#fff4a0'); dot(g,0,0,1.3,'#e0a800');
+    },
+    // 4 INDIGO – morning glory: scalloped trumpet with pale star stripes and white throat
+    (g,c)=>{
+      const rg=g.createRadialGradient(0,0,0,0,0,16);
+      rg.addColorStop(0,dark(c,.45)); rg.addColorStop(.55,c); rg.addColorStop(1,light(c,.25));
+      g.fillStyle=rg;
+      for(let i=0;i<5;i++){ g.save(); g.rotate(i*TAU/5); g.beginPath(); g.arc(0,-9.1,7,0,TAU); g.fill();
+        g.lineWidth=.6; g.strokeStyle=dark(c,.55); g.stroke(); g.restore(); }
+      g.beginPath(); g.arc(0,0,11,0,TAU); g.fill();
+      for(let i=0;i<5;i++){ g.save(); g.rotate(i*TAU/5);
+        g.beginPath(); g.moveTo(-1.2,-3); g.lineTo(-2.8,-13.2); g.quadraticCurveTo(0,-15.6,2.8,-13.2); g.lineTo(1.2,-3); g.closePath();
+        g.fillStyle=light(c,.62); g.globalAlpha=.7; g.fill(); g.globalAlpha=1; g.restore(); }
+      g.lineWidth=.5; g.strokeStyle=dark(c,.55);
+      for(let i=0;i<5;i++){ g.save(); g.rotate((i+.5)*TAU/5); g.beginPath(); g.moveTo(0,-5); g.lineTo(0,-14); g.stroke(); g.restore(); }
+      dot(g,0,0,4.3,'#f4f1ff'); dot(g,0,0,2.1,'#ffd966');
+    },
+    // 5 VIOLET – lily: six long pointed petals with midribs, freckles and stamens
+    (g,c)=>{
+      for(let i=0;i<3;i++){ g.save(); g.rotate(i*TAU/3+Math.PI/3); pointed(g,16.6,4.2,1);
+        g.fillStyle=dark(c,.18); g.fill(); g.lineWidth=.5; g.strokeStyle=dark(c,.6); g.stroke(); g.restore(); }
+      for(let i=0;i<3;i++){ g.save(); g.rotate(i*TAU/3); pointed(g,16.6,4.8,1);
+        g.fillStyle=pg(g,c,-1,-16.6); g.fill(); g.lineWidth=.5; g.strokeStyle=dark(c,.55); g.stroke();
+        g.beginPath(); g.moveTo(0,-2); g.lineTo(0,-13.5); g.lineWidth=.6; g.strokeStyle=light(c,.55); g.stroke();
+        [[-.9,-6],[1,-8.2],[-.7,-10.4],[.9,-12]].forEach(p=>dot(g,p[0],p[1],.62,dark(c,.7)));
+        g.restore(); }
+      g.lineWidth=.6; g.strokeStyle='#f2e6ff';
+      for(let i=0;i<6;i++){ const a=i*TAU/6+.3; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*6,Math.sin(a)*6); g.stroke();
+        dot(g,Math.cos(a)*6.2,Math.sin(a)*6.2,1,'#ffd24a'); }
+      dot(g,0,0,1.4,'#e8f7a0');
+    },
+    // 6 PINK – cherry blossom: five notched heart-shaped petals with streaks and stamens
+    (g,c)=>{
+      for(let i=0;i<5;i++){
+        g.save(); g.rotate(i*TAU/5);
+        heart(g,15.8,7.3,1.5);
+        const gr=g.createLinearGradient(0,-1,0,-15.8);
+        gr.addColorStop(0,dark(c,.2)); gr.addColorStop(.45,c); gr.addColorStop(1,light(c,.62));
+        g.fillStyle=gr; g.fill(); g.lineWidth=.55; g.strokeStyle=dark(c,.45); g.stroke();
+        g.beginPath(); g.moveTo(0,-3); g.lineTo(0,-10.5); g.moveTo(-2,-3.5); g.lineTo(-3.4,-9); g.moveTo(2,-3.5); g.lineTo(3.4,-9);
+        g.lineWidth=.4; g.strokeStyle=dark(c,.35); g.globalAlpha=.6; g.stroke(); g.globalAlpha=1;
+        g.restore();
+      }
+      dot(g,0,0,3.2,dark(c,.45));
+      g.lineWidth=.5; g.strokeStyle='#fff3c8';
+      for(let i=0;i<9;i++){ const a=i*TAU/9+.2; g.beginPath(); g.moveTo(0,0); g.lineTo(Math.cos(a)*5.6,Math.sin(a)*5.6); g.stroke();
+        dot(g,Math.cos(a)*5.8,Math.sin(a)*5.8,.8,'#ffd23f'); }
+    },
+  ];
+
+  /* ---------- extra symbol sets (line-art, dual-axis symmetry) ---------- */
+  const rgbaOf = (h,a)=>{ const v=hex2rgb(h); return `rgba(${v[0]},${v[1]},${v[2]},${a})`; };
+  function back(g){
+    g.save(); g.shadowBlur=0;
+    const gr=g.createRadialGradient(0,0,0,0,0,15.8);
+    gr.addColorStop(0,'rgba(8,14,34,.94)'); gr.addColorStop(1,'rgba(8,14,34,.72)');
+    g.fillStyle=gr; g.beginPath(); g.arc(0,0,15.8,0,TAU); g.fill(); g.restore();
+  }
+  function ls(g,c,lw=1.5){ g.lineWidth=lw; g.strokeStyle=light(c,.28); g.fillStyle=rgbaOf(c,0); g.shadowColor=c; g.shadowBlur=4; }
+  const fillStroke=(g,f=true)=>{ if(f){ g.save(); g.shadowBlur=0; g.fill(); g.restore(); } g.stroke(); };
+  const ringG=(g,r,f=true)=>{ g.beginPath(); g.arc(0,0,r,0,TAU); fillStroke(g,f); };
+  const circG=(g,x,y,r,f=true)=>{ g.beginPath(); g.arc(x,y,r,0,TAU); fillStroke(g,f); };
+  const polyG=(g,n,r,rot=-Math.PI/2,f=true)=>{ g.beginPath(); for(let i=0;i<n;i++){ const a=rot+i*TAU/n, x=Math.cos(a)*r, y=Math.sin(a)*r; if(i) g.lineTo(x,y); else g.moveTo(x,y); } g.closePath(); fillStroke(g,f); };
+  const lineG=(g,x1,y1,x2,y2)=>{ g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); };
+  const bright=(g,c,x,y,r)=>{ g.save(); g.shadowBlur=3; g.fillStyle=light(c,.55); g.beginPath(); g.arc(x,y,r,0,TAU); g.fill(); g.restore(); };
+  const starG=(g,pts)=>{ g.beginPath(); pts.forEach((p,i)=>{ if(i) g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); }); g.closePath(); fillStroke(g); };
+
+  const SACRED = [
+    // Red – Octagram: two squares forming an eight-pointed star
+    (g,c)=>{ ls(g,c); polyG(g,4,15,Math.PI/4); polyG(g,4,15,0); ringG(g,5.4); bright(g,c,0,0,1.7); },
+    // Yellow – Solar Cross: circle with a cross through it
+    (g,c)=>{ ls(g,c); ringG(g,10.6); ringG(g,4.4); lineG(g,-15.4,0,15.4,0); lineG(g,0,-15.4,0,15.4);
+      for(const sx of [-1,1]) for(const sy of [-1,1]) bright(g,c,sx*7.5,sy*7.5,1.3); },
+    // Green – Square Mandala: nested squares, diamond and circle
+    (g,c)=>{ ls(g,c); g.beginPath(); g.rect(-11.5,-11.5,23,23); fillStroke(g); polyG(g,4,11.5,0); ringG(g,6);
+      g.beginPath(); g.rect(-3.4,-3.4,6.8,6.8); g.stroke();
+      for(const sx of [-1,1]) for(const sy of [-1,1]) bright(g,c,sx*11.5,sy*11.5,1.9); },
+    // Blue – Seed Core: seed-of-life circles in a ring
+    (g,c)=>{ ls(g,c,1.3); ringG(g,14.8,false); ringG(g,5.2);
+      for(let i=0;i<6;i++){ const a=i*TAU/6; circG(g,Math.cos(a)*5.2,Math.sin(a)*5.2,5.2); } },
+    // Indigo – Diamond Rune: nested diamonds with struts
+    (g,c)=>{ ls(g,c); polyG(g,4,15,0); polyG(g,4,9.4,0);
+      for(let i=0;i<4;i++){ const a=i*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a);
+        lineG(g,ca*9.4,sa*9.4,ca*15,sa*15); lineG(g,ca*3.4,sa*3.4,ca*9.4,sa*9.4); }
+      polyG(g,4,3.4,0); bright(g,c,0,0,1.2); },
+    // Violet – Star-Cross: long cross points with short diagonal points
+    (g,c)=>{ ls(g,c); const pts=[];
+      for(let k=0;k<16;k++){ const a=-Math.PI/2+k*Math.PI/8, r=k%4===0?15.6:(k%4===2?9.8:4.6); pts.push([Math.cos(a)*r,Math.sin(a)*r]); }
+      starG(g,pts); bright(g,c,0,0,1.8); },
+    // Pink – Rosette: ring of overlapping petal circles
+    (g,c)=>{ ls(g,c,1.4); for(let i=0;i<8;i++){ const a=i*TAU/8; circG(g,Math.cos(a)*6.8,Math.sin(a)*6.8,5.6); }
+      ringG(g,3.3); bright(g,c,0,0,1.1); },
+  ];
+
+  const SCIFI = [
+    // Red – Pulse Core
+    (g,c)=>{ ls(g,c); g.beginPath(); g.moveTo(0,-15); g.lineTo(6.4,-8.2); g.lineTo(6.4,8.2); g.lineTo(0,15); g.lineTo(-6.4,8.2); g.lineTo(-6.4,-8.2); g.closePath(); fillStroke(g);
+      lineG(g,-6.4,0,-14.2,0); lineG(g,6.4,0,14.2,0); bright(g,c,-14.2,0,1.9); bright(g,c,14.2,0,1.9); ringG(g,3.6); },
+    // Yellow – Radar Star
+    (g,c)=>{ ls(g,c); const pts=[];
+      for(let k=0;k<8;k++){ const a=-Math.PI/2+k*Math.PI/4, r=k%2===0?15.6:4.8; pts.push([Math.cos(a)*r,Math.sin(a)*r]); }
+      starG(g,pts); ringG(g,8.8,false); bright(g,c,0,0,1.6); },
+    // Green – Grid Node
+    (g,c)=>{ ls(g,c,1.4); ringG(g,7);
+      for(let k=0;k<8;k++){ const a=k*TAU/8, ca=Math.cos(a), sa=Math.sin(a); lineG(g,ca*7,sa*7,ca*11.4,sa*11.4); circG(g,ca*12.8,sa*12.8,1.9); }
+      bright(g,c,0,0,2.6); },
+    // Blue – Gyroscope Orb
+    (g,c)=>{ ls(g,c,1.5); g.beginPath(); g.ellipse(0,0,15,9.4,0,0,TAU); fillStroke(g);
+      g.beginPath(); g.ellipse(0,0,5.8,14,0,0,TAU); g.stroke(); circG(g,0,0,3.8); bright(g,c,0,0,1.3); },
+    // Indigo – Quad-Beacon
+    (g,c)=>{ ls(g,c,1.5); ringG(g,3.4);
+      for(let i=0;i<4;i++){ const a=i*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a), b=a+Math.PI/4;
+        lineG(g,ca*3.4,sa*3.4,ca*9.6,sa*9.6); circG(g,ca*12,sa*12,3.1); bright(g,c,ca*12,sa*12,1.1);
+        lineG(g,Math.cos(b)*6,Math.sin(b)*6,Math.cos(b)*9,Math.sin(b)*9); } },
+    // Violet – Portal Ring
+    (g,c)=>{ ls(g,c,1.6);
+      for(let i=0;i<4;i++){ const a0=Math.PI/4+i*Math.PI/2-0.55; g.beginPath(); g.arc(0,0,14.4,a0,a0+1.1); g.stroke(); }
+      ringG(g,9.6,false); ringG(g,4.6);
+      for(let i=0;i<4;i++){ const a=i*Math.PI/2; lineG(g,Math.cos(a)*9.6,Math.sin(a)*9.6,Math.cos(a)*14.4,Math.sin(a)*14.4); }
+      bright(g,c,0,0,1.3); },
+    // Pink – Emitter Cell
+    (g,c)=>{ ls(g,c); polyG(g,4,14.6,0); polyG(g,4,8.6,0); polyG(g,4,4.2,Math.PI/4,false); ringG(g,2.2); bright(g,c,0,0,0.9);
+      for(let i=0;i<4;i++){ const a=i*Math.PI/2; lineG(g,Math.cos(a)*8.6,Math.sin(a)*8.6,Math.cos(a)*14.6,Math.sin(a)*14.6); } },
+  ];
+
+  /* Celtic interlace: draw closed strands, then re-draw one strand over the other at alternate crossings */
+  const ELL=(rx,ry,rot=0)=>t=>{ const a=t*TAU, x=rx*Math.cos(a), y=ry*Math.sin(a), cr=Math.cos(rot), sr=Math.sin(rot); return [x*cr-y*sr, x*sr+y*cr]; };
+  const SUP=(a,b,p,rot=0)=>t=>{ const th=t*TAU, ct=Math.cos(th), st=Math.sin(th);
+    const x=a*Math.sign(ct)*Math.pow(Math.abs(ct),2/p), y=b*Math.sign(st)*Math.pow(Math.abs(st),2/p), cr=Math.cos(rot), sr=Math.sin(rot);
+    return [x*cr-y*sr, x*sr+y*cr]; };
+  const CIR=(cx,cy,r)=>t=>[cx+r*Math.cos(t*TAU), cy+r*Math.sin(t*TAU)];
+  const WAV=(r0,amp,k,ph)=>t=>{ const th=t*TAU, r=r0+amp*Math.cos(k*th+ph); return [r*Math.cos(th), r*Math.sin(th)]; };
+
+  function knot(g,c,curves){
+    const N=240, LW=2.5;
+    const polys = curves.map(f=>Array.from({length:N},(_,i)=>f(i/N)));
+    const strand=(pl,from,len)=>{ g.beginPath(); for(let k=0;k<=len;k++){ const p=pl[((from+k)%N+N)%N]; if(k) g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); } };
+    const paint=(pl,from,len)=>{
+      g.shadowBlur=0;
+      strand(pl,from,len); g.lineWidth=LW+2.6; g.strokeStyle='rgba(6,12,30,.96)'; g.stroke();
+      g.shadowBlur=4; g.shadowColor=c;
+      strand(pl,from,len); g.lineWidth=LW; g.strokeStyle=light(c,.12); g.stroke();
+      g.shadowBlur=0;
+      strand(pl,from,len); g.lineWidth=.8; g.strokeStyle=light(c,.55); g.stroke();
+    };
+    const segX=(p1,p2,p3,p4)=>{
+      const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*(p4[0]-p3[0]); if(Math.abs(d)<1e-9) return null;
+      const t=((p3[0]-p1[0])*(p4[1]-p3[1])-(p3[1]-p1[1])*(p4[0]-p3[0]))/d;
+      const u=((p3[0]-p1[0])*(p2[1]-p1[1])-(p3[1]-p1[1])*(p2[0]-p1[0]))/d;
+      return (t>=0&&t<1&&u>=0&&u<1) ? [p1[0]+t*(p2[0]-p1[0]), p1[1]+t*(p2[1]-p1[1])] : null;
+    };
+    polys.forEach(pl=>paint(pl,0,N));
+    for(let i=0;i<polys.length;i++) for(let j=i+1;j<polys.length;j++){
+      const found=[];
+      for(let a=0;a<N;a++){
+        const p1=polys[i][a], p2=polys[i][(a+1)%N];
+        for(let b=0;b<N;b++){
+          const P=segX(p1,p2,polys[j][b],polys[j][(b+1)%N]);
+          if(P && !found.some(f=>Math.hypot(f.x-P[0],f.y-P[1])<.8)) found.push({x:P[0],y:P[1],a,b});
+        }
+      }
+      found.sort((u,v)=>Math.atan2(u.y,u.x)-Math.atan2(v.y,v.x));
+      found.forEach((f,k)=>{
+        const over = k%2===0 ? [i,f.a] : [j,f.b];
+        g.save(); g.beginPath(); g.arc(f.x,f.y,3.4,0,TAU); g.clip();
+        paint(polys[over[0]], over[1]-10, 21);
+        g.restore();
+      });
+    }
+  }
+  const CELTIC = [
+    (g,c)=>knot(g,c,[ELL(14.8,6.2,0),ELL(14.8,6.2,Math.PI/2)]),                       // Cross Knot
+    (g,c)=>knot(g,c,[SUP(10.6,10.6,12,0),SUP(15.6,15.6,1,0)]),                        // Shield Knot
+    (g,c)=>knot(g,c,[SUP(14.6,7.6,3,0),SUP(14.6,7.6,3,Math.PI/2)]),                   // Bowen Knot
+    (g,c)=>knot(g,c,[SUP(15.6,8.5,1,0),SUP(8.5,15.6,1,0)]),                           // Diamond Knot
+    (g,c)=>knot(g,c,[CIR(7.4,0,7.4),CIR(0,7.4,7.4),CIR(-7.4,0,7.4),CIR(0,-7.4,7.4)]), // Quad-Loop
+    (g,c)=>knot(g,c,[ELL(15,6.2,Math.PI/4),ELL(15,6.2,-Math.PI/4),CIR(0,0,8.8)]),     // Oval Interlace
+    (g,c)=>knot(g,c,[WAV(10,5,4,0),WAV(10,5,4,Math.PI)]),                     // Celtic Rosette
+  ];
+
+  const SETS = [
+    {name:'Flowers', blurb:'glowing blooms', rot:true, draw:FLOWER_DRAW, names:COLORS.map(c=>c.flower)},
+    {name:'Sacred Geometry Runes', blurb:'ancient glyphs', rot:false, draw:SACRED,
+      names:['Octagram','Solar Cross','Square Mandala','Seed Core','Diamond Rune','Star-Cross','Rosette']},
+    {name:'Sci-Fi Beacons', blurb:'orbital nodes', rot:false, draw:SCIFI,
+      names:['Pulse Core','Radar Star','Grid Node','Gyroscope Orb','Quad-Beacon','Portal Ring','Emitter Cell']},
+    {name:'Celtic Designs', blurb:'knotwork motifs', rot:false, draw:CELTIC,
+      names:['Cross Knot','Shield Knot','Bowen Knot','Diamond Knot','Quad-Loop','Oval Interlace','Celtic Rosette']},
+  ];
+
+  const SPR = 128, SK = 3.4, SPR_UNITS = SPR/SK;
+  const SPRITES = SETS.map(S=>COLORS.map((col,i)=>{
+    const s = document.createElement('canvas'); s.width = s.height = SPR;
+    const g = s.getContext('2d');
+    g.translate(SPR/2,SPR/2); g.scale(SK,SK); g.lineJoin='round'; g.lineCap='round';
+    g.save(); S.draw[i](g,col.c); g.restore();
+    return s;
+  }));
+  const SPRITE_URLS = SPRITES.map(arr=>arr.map(s=>s.toDataURL('image/png')));
+
+  /* ---------- themed pond borders (pre-rendered once per lantern style) ---------- */
+  const BAND_IN = R - 15;
+  const BORDERS = [];
+  const getBorder = i => BORDERS[i] || (BORDERS[i] = buildBorder(i));
+
+  function ringKnotBorder(g, r0, amp, k, col){
+    const N = 1000, LW = 2.3;
+    const mk = ph => Array.from({length:N},(_,i)=>{ const th=i/N*TAU, r=r0+amp*Math.cos(k*th+ph); return [CX+r*Math.cos(th), CY+r*Math.sin(th)]; });
+    const A = mk(0), B = mk(Math.PI);
+    const trace = (pl,from,len)=>{ g.beginPath(); for(let q=0;q<=len;q++){ const p=pl[((from+q)%N+N)%N]; if(q) g.lineTo(p[0],p[1]); else g.moveTo(p[0],p[1]); } };
+    const paint = (pl,from,len)=>{
+      g.save(); g.lineJoin='round'; g.lineCap='round';
+      trace(pl,from,len); g.lineWidth=LW+2.4; g.strokeStyle='rgba(6,12,30,.97)'; g.stroke();
+      trace(pl,from,len); g.lineWidth=LW; g.strokeStyle=col; g.stroke();
+      trace(pl,from,len); g.lineWidth=.7; g.strokeStyle=light(col,.5); g.stroke();
+      g.restore();
+    };
+    paint(A,0,N); paint(B,0,N);
+    // the two strands cross wherever cos(k·θ)=0; alternate which one passes over
+    for(let n=0;n<2*k;n++){
+      const th=(Math.PI/2+n*Math.PI)/k, idx=Math.round(th/TAU*N)%N;
+      g.save(); g.beginPath(); g.arc(CX+r0*Math.cos(th), CY+r0*Math.sin(th), 3.4, 0, TAU); g.clip();
+      paint(n%2 ? B : A, idx-7, 15);
+      g.restore();
+    }
+  }
+
+  function buildBorder(style){
+    const cb = document.createElement('canvas'); cb.width = W; cb.height = H;
+    const g = cb.getContext('2d');
+    const rm = R - 7.5;
+    const rail = '#4aa8ff';
+    // dark band
+    g.beginPath(); g.arc(CX,CY,R,0,TAU); g.moveTo(CX+BAND_IN,CY); g.arc(CX,CY,BAND_IN,0,TAU,true);
+    g.fillStyle = 'rgba(6,14,34,.97)'; g.fill();
+
+    if(style===0){            // flowers: a vine with leaves and a ring of blooms
+      g.strokeStyle='#2f78c4'; g.lineWidth=1.7; g.beginPath();
+      for(let i=0;i<=900;i++){ const th=i/900*TAU, r=rm+2.6*Math.sin(th*56); if(i) g.lineTo(CX+r*Math.cos(th),CY+r*Math.sin(th)); else g.moveTo(CX+r*Math.cos(th),CY+r*Math.sin(th)); }
+      g.stroke();
+      for(let j=0;j<28;j++){
+        const th=(j+.5)*TAU/28;
+        for(const d of [-1,1]){
+          g.save(); g.translate(CX+(rm+d*1.5)*Math.cos(th), CY+(rm+d*1.5)*Math.sin(th)); g.rotate(th+Math.PI/2+d*0.55);
+          g.beginPath(); g.ellipse(0,-d*2,4.3,1.8,0,0,TAU); g.fillStyle='#4aa8ff'; g.fill(); g.restore();
+        }
+      }
+      for(let j=0;j<14;j++){
+        const th=j*TAU/14, w=19;
+        g.save(); g.translate(CX+rm*Math.cos(th), CY+rm*Math.sin(th)); g.rotate(th+j*0.9);
+        g.shadowColor=COLORS[j%7].c; g.shadowBlur=4; g.drawImage(SPRITES[0][j%7],-w/2,-w/2,w,w); g.restore();
+      }
+    } else if(style===1){     // sacred geometry: chain of diamonds and circles with a rune every sixth step
+      g.strokeStyle=rgbaOf('#4aa8ff',.7); g.lineWidth=1; g.beginPath(); g.arc(CX,CY,rm,0,TAU); g.stroke();
+      const N=56;
+      for(let j=0;j<N;j++){
+        const th=j*TAU/N, x=CX+rm*Math.cos(th), y=CY+rm*Math.sin(th), c='#5aa7ff';
+        if(j%8===0){ const w=17; g.save(); g.translate(x,y); g.shadowColor=COLORS[(j/8)%7].c; g.shadowBlur=5; g.drawImage(SPRITES[1][(j/8)%7],-w/2,-w/2,w,w); g.restore(); continue; }
+        g.save(); g.translate(x,y); g.rotate(th); g.lineWidth=1.2; g.strokeStyle=light(c,.2); g.shadowColor=c; g.shadowBlur=4;
+        if(j%2===0){ g.beginPath(); g.moveTo(0,-5.4); g.lineTo(5.4,0); g.lineTo(0,5.4); g.lineTo(-5.4,0); g.closePath(); g.stroke(); }
+        else { g.beginPath(); g.arc(0,0,3.2,0,TAU); g.stroke(); }
+        g.restore();
+      }
+    } else if(style===2){     // sci-fi: instrument ring with ticks and glowing segments
+      g.lineCap='butt';
+      for(let i=0;i<180;i++){
+        const th=i/180*TAU, long=i%15===0, r1=BAND_IN+1.5, r2=BAND_IN+(long?6.5:3.8);
+        g.strokeStyle=rgbaOf('#5aa7ff',long?.9:.45); g.lineWidth=long?1.4:.9;
+        g.beginPath(); g.moveTo(CX+r1*Math.cos(th),CY+r1*Math.sin(th)); g.lineTo(CX+r2*Math.cos(th),CY+r2*Math.sin(th)); g.stroke();
+      }
+      for(let s=0;s<14;s++){
+        const c='#4aa8ff', a0=s*TAU/14+0.05, a1=(s+1)*TAU/14-0.05;
+        g.save(); g.strokeStyle=c; g.lineWidth=3.2; g.shadowColor=c; g.shadowBlur=6;
+        g.beginPath(); g.arc(CX,CY,rm+2.6,a0,a1); g.stroke(); g.restore();
+        const th=s*TAU/14, x=CX+(rm+2.6)*Math.cos(th), y=CY+(rm+2.6)*Math.sin(th);
+        g.save(); g.translate(x,y); g.rotate(th); g.fillStyle = s%2 ? '#bfe0ff' : COLORS[(s>>1)%7].c; g.fillRect(-1.6,-1.6,3.2,3.2); g.restore();
+      }
+    } else {                  // Celtic: interlaced knotwork band
+      ringKnotBorder(g, rm, 4.4, 30, '#4aa8ff');
+    }
+    // rails + soft outer glow
+    for(const r of [R-1.2, BAND_IN+0.8]){ g.beginPath(); g.arc(CX,CY,r,0,TAU); g.lineWidth=1.3; g.strokeStyle=rgbaOf(rail,.85); g.stroke(); }
+    g.save(); g.beginPath(); g.arc(CX,CY,R+.6,0,TAU); g.lineWidth=2; g.strokeStyle=rail; g.shadowColor=rail; g.shadowBlur=14; g.stroke(); g.restore();
+    return cb;
+  }
+
+  /* ---------- geometry ---------- */
+  const dist = (ax,ay,bx,by) => Math.hypot(ax-bx, ay-by);
+  function seg(px,py,ax,ay,bx,by){
+    const dx = bx-ax, dy = by-ay, l2 = dx*dx+dy*dy;
+    const t = l2 ? ((px-ax)*dx+(py-ay)*dy)/l2 : 0;
+    const tc = Math.max(0, Math.min(1, t));
+    const qx = ax+dx*tc, qy = ay+dy*tc;
+    return {d: dist(px,py,qx,qy), t, qx, qy};
+  }
+
+  /* ---------- setup ---------- */
+  function newGame(bg,sd){
+    tokens = []; pawns = [];
+    rnd = sd==null ? Math.random : mulberry32(sd); replaying=false; staged=null; clearTimeout(repT); $('optHeat').checked=false; heatFor=-1;
+    const minD = 54, usable = R - 34;
+    let guard = 0;
+    for(let c=0;c<NCOL;c++) for(let k=0;k<PER;k++){
+      let x,y,ok;
+      do{
+        x = CX+(rnd()*2-1)*usable; y = CY+(rnd()*2-1)*usable;
+        
+        ok = d2(x,y,CX,CY)<=usable && tokens.every(t => d2(t.x,t.y,x,y) >= minD - Math.min(20, guard/200));
+        guard++;
+      }while(!ok);
+      tokens.push({color:c, x, y, rot:rnd()*TAU, owner:null, collected:false, contested:false});
+    }
+    turn = 0; pawnsLeft = [PAWNS,PAWNS]; phase = 'play';
+    hover = null; pending = null; lastLine = null; preview = null; queue = []; qi = 0; spherePawns = -1;
+    finalText = null; flash = null;
+    sb = Array.from({length:NCOL},()=>Array.from({length:PER},()=>({owner:null,slot:0})));
+    wonState = Array(NCOL).fill(null); wcNow=[0,0]; wcBump=[-1e9,-1e9]; bestPawn=null;
+    $('result').className = 'result'; $('skipBtn').hidden = true;
+    gameId++; aiBusy = false;
+    updateModeLine();
+    if(bg){ phase='menu'; ui(); return; }
+    startTurn();
+  }
+
+  const free = () => tokens.filter(t => !t.collected && t.owner === null);
+
+  function legalPairs(){
+    const f = free(), out = [];
+    for(let i=0;i<f.length;i++) for(let j=i+1;j<f.length;j++){
+      const a=f[i], b=f[j];
+      if(a.color!==b.color) continue;
+      let blocked=false;
+      for(const o of f){
+        if(o===a||o===b) continue;
+        if(seg(o.x,o.y,a.x,a.y,b.x,b.y).d < TR+2){blocked=true;break;}
+      }
+      if(blocked) continue;
+      for(const p of pawns){
+        if(seg(p.x,p.y,a.x,a.y,b.x,b.y).d < PR+2){blocked=true;break;}
+      }
+      if(!blocked) out.push({a,b});
+    }
+    return out;
+  }
+
+  function placementOk(x,y){
+    if(dist(x,y,CX,CY) > R-PR-4) return false;
+    for(const t of free()) if(dist(t.x,t.y,x,y) < TR+PR+2) return false;
+    for(const p of pawns) if(dist(p.x,p.y,x,y) < 2*PR+2) return false;
+    return true;
+  }
+
+  function candidatesAt(px,py){
+    const out=[];
+    for(const pr of pairs){
+      const s = seg(px,py,pr.a.x,pr.a.y,pr.b.x,pr.b.y);
+      if(s.d<=11 && s.t>0 && s.t<1 && placementOk(s.qx,s.qy)) out.push({pair:pr,q:{x:s.qx,y:s.qy}});
+    }
+    return out;
+  }
+
+  /* ---------- scoreboard state ---------- */
+  function claim(c, player){
+    const row = sb[c];
+    const slot = row.filter(s=>s.owner===player).length;
+    let k = -1;
+    if(player===0){ for(let i=0;i<PER;i++) if(row[i].owner===null){k=i;break;} }
+    else { for(let i=PER-1;i>=0;i--) if(row[i].owner===null){k=i;break;} }
+    if(k<0) return;
+    row[k].owner = player; row[k].slot = slot; row[k].justMoved = true;
+  }
+
+  /* ---------- turn flow ---------- */
+  function setFlash(text,color,dur=1500){ flash = {text,color,dur,t:performance.now()}; }
+
+  function startTurn(){
+    if(phase!=='play') return;
+    pairs = legalPairs();
+    if(pawnsLeft[turn]===0 || pairs.length===0 || !hasMove()){
+      beginResolution(pawnsLeft[turn]===0 ? 'All pawns placed.' : PL[turn].name+' has no legal line.');
+      return;
+    }
+    pillPop = performance.now();
+    ui();
+    if(isAI(turn)){ setStatus('CPU is thinking…'); scheduleAI(); }
+    else setStatus(mode==='friend'&&turn!==mySide ? 'Waiting for '+PL[turn].name+' to move. Send them your code if you haven’t yet.' : 'Choose two matching lanterns with a clear line between them, and place a pawn on it.');
+  }
+
+  function commit(pair,q){
+    pawns.push({x:q.x,y:q.y,player:turn,pulse:performance.now(),n:0,cbump:-1e9});
+    pair.a.owner = pair.b.owner = turn;
+    pair.a.collected = pair.b.collected = true;
+    claim(pair.a.color, turn); claim(pair.b.color, turn);
+    lastLine = {a:{x:pair.a.x,y:pair.a.y}, b:{x:pair.b.x,y:pair.b.y}, q, player:turn};
+    pawnsLeft[turn]--;
+    turn = 1-turn;
+  }
+  function place(cand){ commit(cand.pair,cand.q); hover=null; pending=null; preview=null; startTurn(); }
+
+  function nearestPawn(x,y){
+    let best=Infinity, bp=null, tie=false;
+    for(const p of pawns){
+      const d = dist(p.x,p.y,x,y);
+      if(d < best-0.01){best=d; bp=p; tie=false;}
+      else if(Math.abs(d-best)<=0.01 && p.player!==bp.player){tie=true;}
+    }
+    return {p:bp, d:best, tie};
+  }
+  const nearestOwner = t => { const n = nearestPawn(t.x,t.y); return (!n.p||n.tie)?null:n.p.player; };
+
+  /* ---------- resolution ---------- */
+  function planOrder(items){
+    const n = items.length;
+    if(n<=2) return items.slice();
+
+    const base = Array.from({length:NCOL},()=>[0,0]);
+    tokens.forEach(t=>{ if(t.owner!==null) base[t.color][t.owner]++; });
+    const secured = cnt => { let d=0; for(let c=0;c<NCOL;c++){ if(cnt[c][0]>=4) d++; else if(cnt[c][1]>=4) d--; } return d; };
+
+    function score(order){
+      const cnt = base.map(r=>r.slice());
+      const ds = [secured(cnt)];
+      for(const it of order){ cnt[it.t.color][it.pawn.player]++; ds.push(secured(cnt)); }
+      const fs = Math.sign(ds[ds.length-1]);
+      let changes=0, lastSign=Math.sign(ds[0]), sumAbs=0, lastDiff=0;
+      for(let i=0;i<ds.length;i++){
+        const s = Math.sign(ds[i]);
+        if(s!==0 && lastSign!==0 && s!==lastSign) changes++;
+        if(s!==0) lastSign = s;
+        sumAbs += Math.abs(ds[i]);
+        if(s!==fs) lastDiff = i;
+      }
+      return changes*4 + lastDiff*2 - sumAbs*0.5 + (mode==='friend'?resRnd():Math.random())*0.4;
+    }
+
+    function chain(start){
+      const rest = items.filter(i=>i!==start), out=[start];
+      let cur = start;
+      while(rest.length){
+        let bi=0, bd=Infinity;
+        rest.forEach((it,i)=>{ const d=dist(it.t.x,it.t.y,cur.t.x,cur.t.y); if(d<bd){bd=d;bi=i;} });
+        cur = rest.splice(bi,1)[0]; out.push(cur);
+      }
+      return out;
+    }
+    function sweep(start,dir){
+      const a0 = Math.atan2(start.t.y-CY, start.t.x-CX);
+      const key = it => { let a = (Math.atan2(it.t.y-CY,it.t.x-CX)-a0)*dir; a = ((a%TAU)+TAU)%TAU; return a; };
+      return items.slice().sort((p,q)=>key(p)-key(q));
+    }
+
+    let best=null, bs=-Infinity;
+    for(const s of items){
+      for(const order of [chain(s), sweep(s,1), sweep(s,-1)]){
+        const sc = score(order);
+        if(sc>bs){bs=sc;best=order;}
+      }
+    }
+    return best;
+  }
+
+  function beginResolution(reason){
+    phase='resolving'; endReason=reason; hover=null; pending=null; preview=null;
+    const items = [];
+    for(const t of free()){
+      const n = nearestPawn(t.x,t.y);
+      if(n.p && !n.tie) items.push({t, pawn:n.p, d:n.d});
+      else t.contested = true;
+    }
+    resRnd = mulberry32((seed^0x5bd1e995)>>>0); queue = planOrder(items);
+    qi = 0; qStart = performance.now() + 2250;
+    setFlash('RESOLUTION', '#ffffff', 1800);
+    $('skipBtn').hidden = false;
+    setStatus('Resolution: starting at the glowing lantern, each one drifts to its nearest pawn and the count chains onward…');
+    ui();
+    if(!queue.length) finishGame();
+  }
+
+  function resolveItem(it, time){
+    it.t.owner = it.pawn.player; it.t.collected = true; it.pawn.pulse = time; it.pawn.n++; it.pawn.cbump = time;
+    claim(it.t.color, it.pawn.player);
+  }
+
+  function updateResolution(time){
+    if(phase!=='resolving') return;
+    while(qi < queue.length && time - qStart >= STEP_MS){
+      resolveItem(queue[qi], time);
+      qi++; qStart += STEP_MS; ui();
+    }
+    if(qi >= queue.length) finishGame();
+  }
+
+  function skipResolution(){
+    if(phase!=='resolving') return;
+    const now = performance.now();
+    while(qi < queue.length){ resolveItem(queue[qi], now); qi++; }
+    ui(); finishGame();
+  }
+
+  function finishGame(){
+    phase='over';
+    $('skipBtn').hidden = true;
+    const score = [0,0];
+    for(let c=0;c<NCOL;c++){
+      const n=[0,0];
+      tokens.forEach(t=>{ if(t.color===c && t.owner!==null) n[t.owner]++; });
+      if(n[0]>n[1]) score[0]++; else if(n[1]>n[0]) score[1]++;
+    }
+    let h;
+    const wt = w => mode==='friend' ? (w===mySide?'You win!':'Your friend wins!') : mode==='ai' ? (w===human ? 'You win!' : 'CPU wins!') : PL[w].name+' wins!';
+    if(score[0]>score[1]){ h = `<h2 style="color:${PL[0].c}">${wt(0)}</h2>`; finalText = {text:wt(0),color:PL[0].c}; }
+    else if(score[1]>score[0]){ h = `<h2 style="color:${PL[1].c}">${wt(1)}</h2>`; finalText = {text:wt(1),color:PL[1].c}; }
+    else { h = `<h2>A draw!</h2>`; finalText = {text:'A draw!',color:'#ffffff'}; }
+    h += `<div>${score[0]} colours to ${score[1]}</div><div style="color:var(--muted);font-size:12px;margin-top:4px">${endReason} Leftover lanterns went to the nearest pawn.</div>`;
+    // the single most effective pawn (most lanterns claimed in the resolution phase), if there is a clear one
+    let mx=0, cnt=0, bp=null;
+    for(const p of pawns){ if(p.n>mx){mx=p.n;cnt=1;bp=p;} else if(p.n===mx) cnt++; }
+    bestPawn = (mx>0 && cnt===1) ? bp : null;
+    if(bestPawn) h += `<div style="margin-top:8px;font-size:12px;color:var(--muted)">★ Most effective pawn: <b style="color:${PL[bp.player].c}">${PL[bp.player].name}</b> claimed ${mx} lantern${mx>1?'s':''}</div>`;
+    $('result').innerHTML = h; $('result').className='result show';
+    setFlash(finalText.text.toUpperCase(), finalText.color, 3500);
+    setStatus('Game over. Hit “New game” to play again.');
+    ui();
+  }
+
+  /* ---------- UI ---------- */
+  function setStatus(s){ $('status').textContent = s; }
+
+  const sbEls = [];
+  (function buildBoard(){
+    const host = $('sb');
+    for(let c=0;c<NCOL;c++){
+      const row = document.createElement('div'); row.className='srow';
+      const l = document.createElement('div'); l.className='scnt l'; l.textContent='0';
+      const r = document.createElement('div'); r.className='scnt r'; r.textContent='0';
+      row.appendChild(l); row.appendChild(r);
+      const ctrs=[];
+      for(let k=0;k<PER;k++){
+        const d = document.createElement('div'); d.className='ctr';
+        d.style.setProperty('--cc', COLORS[c].c);
+        row.appendChild(d); ctrs.push(d);
+      }
+      host.appendChild(row);
+      sbEls.push({row,l,r,ctrs});
+    }
+  })();
+
+  function updateBoard(){
+    const rw = $('sb').clientWidth || 318;
+    const side = Math.max(6, Math.min(12, (rw/2 - 97.5)/6));
+    const mid = rw/2;
+    for(let c=0;c<NCOL;c++){
+      const e = sbEls[c], n=[0,0];
+      for(let k=0;k<PER;k++){
+        const st = sb[c][k], d = e.ctrs[k];
+        let x;
+        if(st.owner===null) x = mid + (k-3)*16;
+        else if(st.owner===0){ x = 32 + st.slot*side; n[0]++; }
+        else { x = rw - 32 - st.slot*side; n[1]++; }
+        d.style.left = (x-8.5)+'px';
+        d.style.zIndex = st.owner===null ? 1 : 2+st.slot;
+        if(st.justMoved){ st.justMoved=false; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); }
+      }
+      e.l.textContent = n[0]; e.r.textContent = n[1];
+      const w = n[0]>=4?0 : n[1]>=4?1 : null;
+      e.l.classList.toggle('win0', w===0); e.r.classList.toggle('win1', w===1);
+      e.row.classList.toggle('won0', w===0); e.row.classList.toggle('won1', w===1);
+      if(w!==wonState[c] && w!==null){
+        e.ctrs.forEach((d,k)=>{ if(sb[c][k].owner===w){ d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); }});
+      }
+      wonState[c] = w;
+    }
+    const wc=[0,0]; wonState.forEach(w=>{ if(w!==null) wc[w]++; });
+    if(wc[0]>wcNow[0]) wcBump[0]=performance.now();
+    if(wc[1]>wcNow[1]) wcBump[1]=performance.now();
+    wcNow=wc;
+    $('wcE').textContent = wc[0]; $('wcF').textContent = wc[1];
+  }
+  window.addEventListener('resize', ()=>{ if(sb) updateBoard(); });
+
+  function ui(){
+    const t=$('turn');
+    if(phase==='over'){ t.className='turn'; $('turnName').textContent='Game over'; $('turnName').style.color=''; }
+    else if(phase==='resolving'){ t.className='turn'; $('turnName').textContent='Resolving…'; $('turnName').style.color=''; }
+    else if(phase==='menu'){ t.className='turn'; $('turnName').textContent='Choose a game mode'; $('turnName').style.color=''; }
+    else { t.className='turn p'+turn; $('turnName').textContent = turnLabel(turn); $('turnName').style.color = PL[turn].c; }
+    const dots = (n,cls)=>Array.from({length:PAWNS},(_,i)=>`<span class="dot ${cls} ${i>=n?'used':''}"></span>`).join('');
+    $('pe').innerHTML = dots(pawnsLeft[0],'e'); $('pf').innerHTML = dots(pawnsLeft[1],'f'); $('heatSw').hidden = phase!=='over';
+    updateBoard();
+  }
+
+  /* ---------- spheres of influence ---------- */
+  /* ---------- scoring heatmap (shown after the game, toggled by the switch) ---------- */
+  function buildHeat(){
+    heatFor = gameId;
+    const sg = 26/SS, rad = Math.ceil(sg*3), A = [new Float32Array(SW*SH), new Float32Array(SW*SH)];
+    for(const t of tokens){
+      if(t.owner===null) continue;
+      const a = A[t.owner], cx = t.x/SS, cy = t.y/SS;
+      for(let y=Math.max(0,Math.floor(cy-rad)); y<=Math.min(SH-1,cy+rad); y++)
+        for(let x=Math.max(0,Math.floor(cx-rad)); x<=Math.min(SW-1,cx+rad); x++){
+          const dx=x-cx, dy=y-cy; a[y*SW+x] += Math.exp(-(dx*dx+dy*dy)/(2*sg*sg));
+        }
+    }
+    let mx = 0; for(const a of A) for(const v of a) if(v>mx) mx=v;
+    const ref = Math.max(1.3, mx*.8);
+    const STOPS = [ [[255,214,70],[255,140,20],[235,40,20]], [[40,90,255],[60,190,255],[225,248,255]] ];
+    const ramp = (p,t)=>{ const s=STOPS[p], k=t<.5?0:1, u=t<.5?t*2:(t-.5)*2, a=s[k], b=s[k+1]||s[2]; return [0,1,2].map(i=>a[i]+(b[i]-a[i])*u); };
+    const hc = heatCv.getContext('2d'), im = hc.createImageData(SW,SH), d = im.data;
+    for(let i=0;i<SW*SH;i++){
+      let r=0, g=0, b=0, al=0;
+      for(const p of [0,1]){
+        const t = Math.min(1, A[p][i]/ref); if(t<.05) continue;
+        const pa = Math.min(.82, (t-.05)*1.5), c = ramp(p,t), na = pa + al*(1-pa);
+        r = (c[0]*pa + r*al*(1-pa))/na; g = (c[1]*pa + g*al*(1-pa))/na; b = (c[2]*pa + b*al*(1-pa))/na; al = na;
+      }
+      d[i*4]=r; d[i*4+1]=g; d[i*4+2]=b; d[i*4+3]=al*255;
+    }
+    hc.putImageData(im,0,0);
+  }
+
+  function buildSpheres(){
+    spherePawns = pawns.length;
+    const sctx = sphereCv.getContext('2d');
+    const img = sctx.createImageData(SW,SH), d = img.data;
+    const idx = new Int16Array(SW*SH).fill(-1);
+    for(let y=0;y<SH;y++) for(let x=0;x<SW;x++){
+      const px = x*SS+SS/2, py = y*SS+SS/2;
+      if(dist(px,py,CX,CY) > R) continue;
+      let best=Infinity, bi=-1;
+      for(let i=0;i<pawns.length;i++){
+        const dd = dist(px,py,pawns[i].x,pawns[i].y);
+        if(dd<best){best=dd;bi=i;}
+      }
+      idx[y*SW+x]=bi;
+    }
+    for(let y=0;y<SH;y++) for(let x=0;x<SW;x++){
+      const i = idx[y*SW+x]; if(i<0) continue;
+      const o=(y*SW+x)*4, rgb=PL[pawns[i].player].rgb;
+      let edge=false;
+      if(x+1<SW && idx[y*SW+x+1]!==i && idx[y*SW+x+1]>=0) edge=true;
+      if(y+1<SH && idx[(y+1)*SW+x]!==i && idx[(y+1)*SW+x]>=0) edge=true;
+      if(edge){ d[o]=255;d[o+1]=255;d[o+2]=255;d[o+3]=95; }
+      else { d[o]=rgb[0];d[o+1]=rgb[1];d[o+2]=rgb[2];d[o+3]=44; }
+    }
+    sctx.putImageData(img,0,0);
+  }
+
+  /* ---------- drawing ---------- */
+  function drawToken(t, x, y, scale, alpha){
+    const w = SPR_UNITS*FS*scale;
+    const gr = t.g || [255,255,255,.4];
+    const rgb = `${Math.round(gr[0])},${Math.round(gr[1])},${Math.round(gr[2])}`;
+    ctx.save(); ctx.globalAlpha = alpha;
+    // soft halo in the colour of whichever player is closest
+    const rad = 24*FS*scale+4;
+    const hg = ctx.createRadialGradient(x,y,0,x,y,rad);
+    hg.addColorStop(0,`rgba(${rgb},${(gr[3]*.55*GLOW).toFixed(3)})`);
+    hg.addColorStop(1,`rgba(${rgb},0)`);
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x,y,rad,0,TAU); ctx.fill();
+    ctx.shadowColor = `rgba(${rgb},${(gr[3]*GLOW).toFixed(3)})`; ctx.shadowBlur = 18*scale*GLOW;
+    ctx.translate(x,y); if(SETS[styleSet].rot) ctx.rotate(t.rot);
+    ctx.drawImage(SPRITES[styleSet][t.color], -w/2, -w/2, w, w);
+    ctx.restore();
+  }
+
+  function drawPawn(p, ghost, time){
+    const col = PL[p.player].c;
+    ctx.save();
+    if(p.pulse && time && time-p.pulse<700){
+      const k=(time-p.pulse)/700;
+      ctx.beginPath(); ctx.arc(p.x,p.y,PR+4+k*26,0,TAU);
+      ctx.lineWidth=3*(1-k); ctx.strokeStyle=col; ctx.globalAlpha=1-k; ctx.stroke(); ctx.globalAlpha=1;
+    }
+    // subtle breathing pulse on placed pawns so they stay easy to spot
+    const star = !ghost && time && p===bestPawn && phase==='over';   // the single most effective pawn pulses hard
+    let k = 0;
+    if(!ghost && time) k = star ? 0.5+0.5*Math.sin(time/280) : 0.5+0.5*Math.sin(time/650 + (p.x+p.y)*0.013);
+    if(star){
+      const ph=(time/1100)%1;
+      ctx.beginPath(); ctx.arc(p.x,p.y,PR+3+ph*30,0,TAU);
+      ctx.lineWidth=3.2*(1-ph); ctx.strokeStyle=col; ctx.globalAlpha=(1-ph)*.9; ctx.stroke(); ctx.globalAlpha=1;
+    }
+    if(!ghost && time){
+      ctx.globalAlpha = star ? .16+.26*k : .07+.12*k;
+      ctx.beginPath(); ctx.arc(p.x,p.y,PR+5+k*(star?10:4),0,TAU); ctx.fillStyle=col; ctx.fill();
+      ctx.globalAlpha = 1;
+      const sc = 1+(star?0.22:0.06)*k;
+      ctx.translate(p.x,p.y); ctx.scale(sc,sc); ctx.translate(-p.x,-p.y);
+    }
+    if(ghost) ctx.globalAlpha=.6;
+    ctx.shadowColor=col; ctx.shadowBlur=ghost?6:10+6*k;
+    ctx.beginPath(); ctx.arc(p.x,p.y,PR,0,TAU);
+    ctx.fillStyle=col; ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.lineWidth=2; ctx.strokeStyle='#0a1020'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x,p.y,PR+2.2,0,TAU);
+    ctx.lineWidth=1.5; ctx.strokeStyle='#ffffffcc'; ctx.stroke();
+    if(!ghost && p.n>0 && $('optCount').checked && (phase==='resolving'||phase==='over')){
+      // lanterns claimed in the resolution phase, shown in the middle of the pawn
+      const kb = Math.max(0, 1-(time-p.cbump)/800);
+      const fs = (p.n>=10 ? 10 : 13)*(1+.5*kb);
+      ctx.fillStyle='#0a1020'; ctx.font='800 '+fs.toFixed(1)+'px system-ui';
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(p.n),p.x,p.y+.6);
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,PR*.42,0,TAU);
+      ctx.fillStyle = p.player===0 ? '#0a1020' : '#4a73b8'; ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function banner(text){
+    ctx.save();
+    ctx.font='600 14px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const w = ctx.measureText(text).width+24;
+    ctx.fillStyle='rgba(5,9,20,.85)';
+    ctx.beginPath(); ctx.roundRect(CX-w/2, 98, w, 28, 14); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(text,CX,113);
+    ctx.restore();
+  }
+
+  // whose turn it is: top-right corner, outside the pond so it never covers play
+  function turnPill(time){
+    let text, color;
+    if(phase==='play'){ text = turnLabel(turn); color = PL[turn].c; }
+    else if(phase==='resolving'){ text = 'Resolving…'; color='#ffffff'; }
+    else { text = finalText ? finalText.text : 'Game over'; color = finalText ? finalText.color : '#fff'; }
+    ctx.save();
+    ctx.font='700 16px system-ui'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    const tw = ctx.measureText(text).width, w = tw+50, h = 32, x0 = W-10-w, y0 = phase==='over' ? H-10-32 : 10;
+    const pop = Math.max(0, 1-(time-pillPop)/800);
+    const sc = 1+0.16*pop;
+    ctx.translate(x0+w/2,y0+h/2); ctx.scale(sc,sc); ctx.translate(-(x0+w/2),-(y0+h/2));
+    ctx.fillStyle='rgba(5,9,20,.92)';
+    ctx.beginPath(); ctx.roundRect(x0,y0,w,h,16); ctx.fill();
+    ctx.lineWidth=2.5; ctx.strokeStyle=color; ctx.shadowColor=color; ctx.shadowBlur=8+16*pop; ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.beginPath(); ctx.arc(x0+18,y0+h/2,6.5,0,TAU); ctx.fillStyle=color; ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(text,x0+32,y0+h/2+1);
+    ctx.restore();
+  }
+
+  const CONTEST_R = TR+5;
+
+  // resolution scoreboard in the top corners: Ember top-left, Frost top-right
+  function scoreBadges(time){
+    for(let p=0;p<2;p++){
+      const col = PL[p].c, name = PL[p].name.toUpperCase();
+      const k = Math.max(0,1-(time-wcBump[p])/1100);
+      ctx.save();
+      ctx.font='700 13px system-ui'; ctx.textBaseline='middle'; ctx.textAlign='left';
+      const w = ctx.measureText(name).width + 62, h = 34, x0 = p===0 ? 10 : W-10-w, y0 = 10;
+      ctx.fillStyle='rgba(5,9,20,.93)'; ctx.beginPath(); ctx.roundRect(x0,y0,w,h,19); ctx.fill();
+      ctx.lineWidth=2.2; ctx.strokeStyle=col; ctx.shadowColor=col; ctx.shadowBlur=6+18*k; ctx.stroke(); ctx.shadowBlur=0;
+      ctx.fillStyle=col; ctx.fillText(name, x0+15, y0+h/2+1);
+      ctx.translate(x0+w-25, y0+h/2+1); const sc = 1+.75*k; ctx.scale(sc,sc);
+      ctx.font='800 24px system-ui'; ctx.textAlign='center';
+      ctx.shadowColor=col; ctx.shadowBlur=4+22*k;
+      ctx.fillStyle = mix(col,.65*k,'#ffffff'); ctx.fillText(String(wcNow[p]),0,0);
+      ctx.restore();
+    }
+  }
+
+  function draw(time){
+    updateResolution(time);
+
+    ctx.fillStyle='#050914'; ctx.fillRect(0,0,W,H);
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(CX,CY,R,0,TAU); ctx.clip();
+    const g = ctx.createRadialGradient(CX,CY,40,CX,CY,R);
+    g.addColorStop(0,'#142754'); g.addColorStop(1,'#070d20');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    if($('optSphere').checked && pawns.length){
+      if(spherePawns!==pawns.length) buildSpheres();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(sphereCv,0,0,W,H);
+    }
+    if(phase==='over' && $('optHeat').checked){
+      if(heatFor!==gameId) buildHeat();
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(heatCv,0,0,W,H);
+    }
+
+    const f = free();
+
+    if($('optLines').checked && phase==='play'){
+      ctx.lineWidth=1; ctx.strokeStyle='rgba(255,255,255,.13)';
+      for(const pr of pairs){ ctx.beginPath(); ctx.moveTo(pr.a.x,pr.a.y); ctx.lineTo(pr.b.x,pr.b.y); ctx.stroke(); }
+    }
+
+    if(lastLine && phase==='play'){
+      ctx.save(); ctx.setLineDash([4,6]); ctx.lineWidth=1.5; ctx.strokeStyle=PL[lastLine.player].c+'77';
+      ctx.beginPath(); ctx.moveTo(lastLine.a.x,lastLine.a.y); ctx.lineTo(lastLine.b.x,lastLine.b.y); ctx.stroke(); ctx.restore();
+    }
+
+    // glow: gold when closest to Ember, pale blue when closest to Frost
+    const markOn = (phase==='play' && $('optOwner').checked) || phase==='resolving';
+    for(const t of tokens){
+      if(t.collected) continue;
+      let tgt = null;
+      if(markOn && !t.contested){ const o = nearestOwner(t); if(o!==null) tgt = [...PL[o].grgb, .665]; } /* Ember/Frost glow, 30% weaker than before */
+      if(!tgt) tgt = [...hex2rgb(COLORS[t.color].c), .9];
+      if(!t.g) t.g = tgt.slice();
+      else for(let i=0;i<4;i++) t.g[i] += (tgt[i]-t.g[i])*.12;
+    }
+
+    const cur = (phase==='resolving' && qi<queue.length && time>=qStart) ? queue[qi] : null;
+    const u = cur ? Math.min(1,(time-qStart)/STEP_MS) : 0;
+    for(const t of tokens){
+      if(t.collected) continue;
+      if(cur && t===cur.t){
+        const slide = Math.max(0,(u-.35)/.65), e = slide*slide*(3-2*slide);
+        const x = t.x+(cur.pawn.x-t.x)*e, y = t.y+(cur.pawn.y-t.y)*e;
+        drawToken(t,x,y,1-0.7*e,1-0.3*e);
+      } else {
+        drawToken(t,t.x,t.y,1,1);
+        if(t.contested){
+          ctx.beginPath(); ctx.arc(t.x,t.y,CONTEST_R,0,TAU);
+          ctx.lineWidth=2; ctx.strokeStyle='#9aa7c7'; ctx.setLineDash([2,5]); ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+    }
+
+    if(phase==='resolving' && qi<queue.length){
+      const target = cur ? (queue[qi+1]||null) : queue[qi];
+      if(target){
+        const pl = 0.5+0.5*Math.sin(time/200);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(target.t.x,target.t.y,TR+11+pl*5,0,TAU);
+        ctx.lineWidth = cur ? 2 : 4; ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = cur ? .45 : .5+pl*.5;
+        ctx.shadowColor='#fff'; ctx.shadowBlur=14; ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if(cur){
+      const grow = Math.min(1,u/.35), col = PL[cur.pawn.player].c;
+      let ex, ey;
+      if(u<=.35){ ex = cur.pawn.x + (cur.t.x-cur.pawn.x)*grow; ey = cur.pawn.y + (cur.t.y-cur.pawn.y)*grow; }
+      else { // the symbol travels to the pawn and the line retracts with it
+        const sl=Math.min(1,(u-.35)/.65), e2=sl*sl*(3-2*sl);
+        ex = cur.t.x+(cur.pawn.x-cur.t.x)*e2; ey = cur.t.y+(cur.pawn.y-cur.t.y)*e2;
+      }
+      ctx.save(); ctx.lineWidth=3; ctx.strokeStyle=col; ctx.shadowColor=col; ctx.shadowBlur=14; ctx.globalAlpha=.9;
+      ctx.beginPath(); ctx.moveTo(cur.pawn.x,cur.pawn.y); ctx.lineTo(ex,ey); ctx.stroke();
+      ctx.restore();
+    }
+
+    for(const p of pawns) drawPawn(p,false,time);
+
+    const pulse = 0.5+0.5*Math.sin(time/180);
+    if(phase==='play' && pending){
+      pending.cands.forEach((cd,i)=>{
+        const hue = i===0?'#00e5ff':'#ff4fd8';
+        ctx.save(); ctx.setLineDash([8,6]); ctx.lineDashOffset=-time/40; ctx.lineWidth=3; ctx.strokeStyle=hue;
+        ctx.beginPath(); ctx.moveTo(cd.pair.a.x,cd.pair.a.y); ctx.lineTo(cd.pair.b.x,cd.pair.b.y); ctx.stroke(); ctx.restore();
+        for(const t of [cd.pair.a,cd.pair.b]){
+          ctx.beginPath(); ctx.arc(t.x,t.y,TR+5+pulse*3,0,TAU); ctx.lineWidth=3; ctx.strokeStyle=hue; ctx.stroke();
+        }
+      });
+    } else if(phase==='play' && hover && hover.length){
+      hover.forEach(cd=>{
+        ctx.save(); ctx.setLineDash([8,6]); ctx.lineDashOffset=-time/40; ctx.lineWidth=2.5; ctx.strokeStyle=PL[turn].c;
+        ctx.beginPath(); ctx.moveTo(cd.pair.a.x,cd.pair.a.y); ctx.lineTo(cd.pair.b.x,cd.pair.b.y); ctx.stroke(); ctx.restore();
+        for(const t of [cd.pair.a,cd.pair.b]){
+          ctx.beginPath(); ctx.arc(t.x,t.y,TR+5,0,TAU); ctx.lineWidth=2.5; ctx.strokeStyle=PL[turn].c; ctx.stroke();
+        }
+      });
+      drawPawn({x:hover[0].q.x,y:hover[0].q.y,player:turn},true);
+    }
+    ctx.restore();
+
+    ctx.drawImage(getBorder(styleSet),0,0);   // themed pond border
+
+    if(phase!=='menu' && phase!=='resolving') turnPill(time);
+    if(phase==='resolving'||phase==='over') scoreBadges(time);
+    if(phase==='play' && pending) banner('Intersection: click a highlighted lantern to pick a pair');
+    else if(phase==='play' && hover && hover.length>1) banner('Intersection: click to choose a pair');
+
+    if(flash){
+      const k = (time-flash.t)/flash.dur;
+      if(k<1){
+        ctx.save();
+        ctx.globalAlpha = k<.12 ? k/.12 : 1-Math.pow((k-.12)/.88,2);
+        ctx.translate(CX,CY); const s=1+0.1*k; ctx.scale(s,s);
+        ctx.font='800 46px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.lineJoin='round'; ctx.lineWidth=9; ctx.strokeStyle='rgba(5,9,20,.9)';
+        ctx.strokeText(flash.text,0,0);
+        ctx.fillStyle=flash.color; ctx.shadowColor=flash.color; ctx.shadowBlur=24;
+        ctx.fillText(flash.text,0,0);
+        ctx.restore();
+      } else flash=null;
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  /* ---------- modes, labels ---------- */
+  const isAI = p => mode==='ai' && p===1-human;
+  const turnLabel = p => mode==='friend' ? (p===mySide?'Your turn':'Waiting')+' · '+PL[p].name : mode==='ai' ? (isAI(p)?"CPU's turn":'Your turn')+' · '+PL[p].name : PL[p].name+"'s turn";
+  const flashLabel = p => mode==='friend' ? (p===mySide?'YOUR TURN':PL[p].name.toUpperCase()+"'S TURN") : mode==='ai' ? (isAI(p)?"CPU'S TURN":'YOUR TURN') : PL[p].name.toUpperCase()+"'S TURN";
+  function updateModeLine(){
+    $('modeline').textContent = mode==='friend' ? `Vs a Friend · you are ${PL[mySide].name} · move ${moves.length}/${PAWNS*2}` : mode==='ai'
+      ? `Player vs CPU · ${aiLevel===2?'Hard':'Easy'} · you are ${PL[human].name}`
+      : 'Player vs Player';
+  }
+
+  /* ---------- AI ---------- */
+  const TS = [.12,.25,.37,.5,.63,.75,.88];
+  const TS_FINE = Array.from({length:23},(_,i)=>.04+i*.04);
+
+  function legalPairsOf(f, pw){
+    const out=[];
+    for(let i=0;i<f.length;i++) for(let j=i+1;j<f.length;j++){
+      const a=f[i], b=f[j];
+      if(a.color!==b.color) continue;
+      let blocked=false;
+      for(const o of f){
+        if(o===a||o===b) continue;
+        if(seg(o.x,o.y,a.x,a.y,b.x,b.y).d < TR+2){blocked=true;break;}
+      }
+      if(blocked) continue;
+      for(const p of pw){
+        if(seg(p.x,p.y,a.x,a.y,b.x,b.y).d < PR+2){blocked=true;break;}
+      }
+      if(!blocked) out.push({a,b});
+    }
+    return out;
+  }
+  function placementOkIn(x,y,f,pw){
+    if(dist(x,y,CX,CY) > R-PR-4) return false;
+    for(const t of f) if(dist(t.x,t.y,x,y) < TR+PR+2) return false;
+    for(const p of pw) if(dist(p.x,p.y,x,y) < 2*PR+2) return false;
+    return true;
+  }
+  function movesOf(f,pw,ts){
+    const out=[];
+    for(const pr of legalPairsOf(f,pw)) for(const t of ts){
+      const x=pr.a.x+(pr.b.x-pr.a.x)*t, y=pr.a.y+(pr.b.y-pr.a.y)*t;
+      if(placementOkIn(x,y,f,pw)) out.push({pair:pr,q:{x,y}});
+    }
+    return out;
+  }
+  function hasMove(){
+    const f=free();
+    for(const pr of pairs) for(const t of TS_FINE){
+      const x=pr.a.x+(pr.b.x-pr.a.x)*t, y=pr.a.y+(pr.b.y-pr.a.y)*t;
+      if(placementOkIn(x,y,f,pawns)) return true;
+    }
+    return false;
+  }
+  function baseCounts(){
+    const b = Array.from({length:NCOL},()=>[0,0]);
+    tokens.forEach(t=>{ if(t.owner!==null) b[t.color][t.owner]++; });
+    return b;
+  }
+  function simMove(f,pw,base,m,player){
+    const a=m.pair.a, b=m.pair.b;
+    const b2=base.map(r=>r.slice()); b2[a.color][player]++; b2[b.color][player]++;
+    return {f:f.filter(t=>t!==a&&t!==b), pw:pw.concat([{x:m.q.x,y:m.q.y,player}]), base:b2};
+  }
+  // who ends up with what if the game ended now (leftovers to nearest pawn)
+  function projectedCounts(f,pw,base){
+    const cnt=base.map(r=>r.slice());
+    for(const t of f){
+      let best=Infinity, bp=-1, tie=false;
+      for(const p of pw){
+        const d=dist(p.x,p.y,t.x,t.y);
+        if(d<best-0.01){best=d;bp=p.player;tie=false;}
+        else if(Math.abs(d-best)<=0.01 && p.player!==bp) tie=true;
+      }
+      if(bp>=0 && !tie) cnt[t.color][bp]++;
+    }
+    return cnt;
+  }
+  function valueFor(cnt,me){
+    let v=0;
+    for(let c=0;c<NCOL;c++){
+      if(cnt[c][me]>=4) v+=1; else if(cnt[c][1-me]>=4) v-=1;
+      v += (cnt[c][me]-cnt[c][1-me])*0.08;
+    }
+    return v;
+  }
+
+  function aiChoose(){
+    const me=turn, opp=1-me;
+    const f=free(), base=baseCounts();
+    let moves = movesOf(f,pawns,TS);
+    if(!moves.length) moves = movesOf(f,pawns,TS_FINE);
+    if(!moves.length) return null;
+    const oneply = m => { const s=simMove(f,pawns,base,m,me); return valueFor(projectedCounts(s.f,s.pw,s.base),me); };
+
+    if(aiLevel===1){
+      // Easy: mostly random, occasionally greedy
+      if(Math.random()<.3){
+        let best=null,bv=-Infinity;
+        for(const m of moves){ const v=oneply(m)+Math.random()*.3; if(v>bv){bv=v;best=m;} }
+        return best;
+      }
+      return moves[Math.floor(Math.random()*moves.length)];
+    }
+
+    // Hard: score every move by projected final result, then check the opponent's best reply to the top few
+    const scored = moves.map(m=>({m, s1:oneply(m)+Math.random()*.02})).sort((a,b)=>b.s1-a.s1);
+    const top = scored.slice(0,8);
+    let best=null, bv=-Infinity;
+    for(const c of top){
+      const s = simMove(f,pawns,base,c.m,me);
+      let v = c.s1;
+      if(pawnsLeft[opp]>0){
+        const om = movesOf(s.f,s.pw,TS);
+        if(om.length){
+          let worst=Infinity;
+          for(const o of om){
+            const s2=simMove(s.f,s.pw,s.base,o,opp);
+            const val=valueFor(projectedCounts(s2.f,s2.pw,s2.base),me);
+            if(val<worst) worst=val;
+          }
+          v = worst + 0.25*c.s1;
+        }
+      }
+      if(v>bv){bv=v;best=c.m;}
+    }
+    return best;
+  }
+
+  function later(gid, fn, ms){
+    setTimeout(()=>{
+      if(gid!==gameId) return;
+      if(menuOpen){ later(gid,fn,300); return; }
+      fn();
+    }, ms);
+  }
+  function scheduleAI(){
+    const gid=gameId; aiBusy=true;
+    later(gid, ()=>{
+      if(phase!=='play'||!isAI(turn)){ aiBusy=false; return; }
+      const m = aiChoose();
+      if(!m){ aiBusy=false; beginResolution('The CPU has no legal move.'); return; }
+      hover=[m];                        // show the intended line and pawn briefly
+      later(gid, ()=>{
+        aiBusy=false;
+        if(phase!=='play'||!isAI(turn)) return;
+        place(m);
+      }, 800);
+    }, 900);
+  }
+
+  /* ---------- start / menu ---------- */
+  const settings = {mode:'pvp', level:1, human:0};
+  function syncMenu(){
+    document.querySelectorAll('#start [data-mode]').forEach(b=>b.classList.toggle('active', b.dataset.mode===settings.mode));
+    document.querySelectorAll('#start [data-lvl]').forEach(b=>b.classList.toggle('active', +b.dataset.lvl===settings.level));
+    document.querySelectorAll('#start [data-side]').forEach(b=>b.classList.toggle('active', +b.dataset.side===settings.human));
+    document.querySelectorAll('#start [data-style]').forEach(b=>b.classList.toggle('active', +b.dataset.style===styleSet));
+    $('aiopts').style.display = settings.mode==='ai' ? '' : 'none'; $('friendopts').style.display = settings.mode==='friend' ? '' : 'none'; $('startBtn').textContent = settings.mode==='friend' ? 'Start a new game as Ember' : 'Start'; renderSaved();
+    $('resumeBtn').hidden = (phase==='menu');
+  }
+  // lantern style: buttons in the start box and a drop-down in the side panel
+  function applyStyle(){
+    const S = SETS[styleSet];
+    sbEls.forEach((e,c)=>{
+      e.row.title = COLORS[c].name+' · '+S.names[c];
+      e.ctrs.forEach(d=>{ d.style.backgroundImage = `url(${SPRITE_URLS[styleSet][c]})`; });
+    });
+  }
+  function setStyle(i){
+    styleSet = i; applyStyle();
+    $('styleSel').value = String(i);
+    syncMenu();
+    try{ localStorage.setItem('lacuna_style', String(i)); }catch(e){}
+  }
+  SETS.forEach((S,i)=>{
+    const o=document.createElement('option'); o.value=i; o.textContent=S.name; $('styleSel').appendChild(o);
+  });
+  $('styleSel').onchange = ()=>setStyle(+$('styleSel').value);
+
+  document.querySelectorAll('#start .seg button').forEach(b=>b.addEventListener('click', ()=>{
+    if(b.dataset.style!==undefined){ setStyle(+b.dataset.style); return; }
+    if(b.dataset.mode) settings.mode=b.dataset.mode;
+    if(b.dataset.lvl) settings.level=+b.dataset.lvl;
+    if(b.dataset.side!==undefined) settings.human=+b.dataset.side;
+    syncMenu();
+  }));
+  $('startBtn').onclick = ()=>{ if(settings.mode==='friend'){ loadFriend({sd:(Math.random()*4294967296)>>>0,side:0,mv:[],seen:0}); return; }
+    mode=settings.mode; aiLevel=settings.level; human=settings.human;
+    menuOpen=false; $('start').hidden=true;
+    newGame();
+  };
+  $('menuBtn').onclick = ()=>{ menuOpen=true; syncMenu(); $('start').hidden=false; };
+  $('resumeBtn').onclick = ()=>{ menuOpen=false; $('start').hidden=true; };
+
+  /* ---------- input ---------- */
+  function pos(e){
+    const r = cv.getBoundingClientRect();
+    return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height};
+  }
+  cv.addEventListener('pointermove', e=>{
+    if(phase!=='play'||pending||staged||menuOpen||isAI(turn)||locked()) return;
+    if(e.pointerType==='touch') return;
+    const p=pos(e); const c=candidatesAt(p.x,p.y);
+    hover = c.length?c:null;
+  });
+  cv.addEventListener('pointerleave', ()=>{ if(!pending&&!staged) hover=null; });
+  cv.addEventListener('pointerdown', e=>{
+    if(phase!=='play'||menuOpen||isAI(turn)||locked()) return;
+    const p=pos(e); if(staged){ staged=null; hover=null; bars(); }
+
+    if(pending){
+      let best=null, bd=28;
+      for(const cd of pending.cands) for(const t of [cd.pair.a,cd.pair.b]){
+        const d=dist(p.x,p.y,t.x,t.y); if(d<bd){bd=d;best=cd;}
+      }
+      if(best){
+        const s = seg(pending.p.x,pending.p.y,best.pair.a.x,best.pair.a.y,best.pair.b.x,best.pair.b.y);
+        choose({pair:best.pair,q:{x:s.qx,y:s.qy}});
+      } else { pending=null; hover=null; }
+      return;
+    }
+
+    const c = candidatesAt(p.x,p.y);
+    if(e.pointerType==='touch'){
+      if(!(preview && dist(preview.x,preview.y,p.x,p.y)<18 && hover)){
+        preview = {x:p.x,y:p.y}; hover = c.length?c:null;
+        if(!c.length) setStatus('No legal line there. Tap on a line between two matching lanterns.');
+        return;
+      }
+    }
+    if(!c.length){ setStatus('No legal pawn spot there. The line must be clear and the pawn can’t overlap anything.'); return; }
+    if(c.length===1) choose(c[0]);
+    else { pending = {cands:c,p}; hover=null; }
+  });
+  window.addEventListener('keydown', e=>{ if(e.key==='Escape'){pending=null;hover=null;} });
+
+  $('newBtn').onclick = ()=>{ if(mode==='friend'){ $('menuBtn').onclick(); return; } if(phase!=='menu') newGame(); };
+  $('skipBtn').onclick = ()=>{ if(replaying){ skipRep=true; step(gameId); } else skipResolution(); };
+
+  /* ---------- play a friend over several days ---------- */
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  function d2(ax,ay,bx,by){ return Math.sqrt((ax-bx)*(ax-bx)+(ay-by)*(ay-by)); }
+  let rnd=Math.random, resRnd=Math.random, seed=0, mySide=0, moves=[], seen=0, replaying=false, skipRep=false, staged=null, repT=0, lastCode='';
+  const locked = () => replaying || (mode==='friend' && turn!==mySide);
+  const choose = c => mode==='friend' ? stage(c) : place(c);
+  const AL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-', KEY='lacuna_friend_games';
+  function enc(sd,mv){            // seed + moves -> "lac-…" (letters, digits, hyphen only)
+    const f=[[sd,32],[mv.length,4]]; mv.forEach(m=>f.push([m[0],6],[m[1],6],[m[2],12]));
+    let b=1n; for(let i=f.length-1;i>=0;i--) b=(b<<BigInt(f[i][1]))|BigInt(f[i][0]);
+    b=(b<<12n)|BigInt(Number(b%4093n));
+    let o=''; while(b>0n){ o=AL[Number(b%63n)]+o; b/=63n; } return 'lac-'+o;
+  }
+  function dec(c){
+    try{ let b=0n; for(const ch of c.slice(4)){ const i=AL.indexOf(ch); if(i<0) return null; b=b*63n+BigInt(i); }
+      const k=Number(b&4095n); b>>=12n; if(Number(b%4093n)!==k) return null;
+      const g=n=>{ const v=Number(b&((1n<<BigInt(n))-1n)); b>>=BigInt(n); return v; };
+      const sd=g(32), n=g(4), mv=[]; for(let i=0;i<n;i++) mv.push([g(6),g(6),g(12)]);
+      return b===1n ? {sd,mv} : null;
+    }catch(e){ return null; }
+  }
+  const store = () => { try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } };
+  const putStore = o => { try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){} };
+  function save(){ if(mode!=='friend') return; const o=store(); o[seed]={sd:seed,side:mySide,mv:moves,seen,ts:Date.now()}; putStore(o); }
+  function apply(m){ const a=tokens[m[0]], b=tokens[m[1]], t=m[2]/4095; if(!a||!b||a.collected||b.collected) throw new Error('bad move');
+    commit({a,b},{x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t}); }
+  function msg(){ const n=moves.length, u=location.href.split('#')[0];
+    return `🏮 Lacuna: I’ve played move ${n}.`+(phase==='play'?' Your turn!':' The game is over, open it to watch the finale!')+'\n'
+      +(/^https?:/.test(u)?u+'#'+lastCode+'\n':'')+`Or paste this code into the game (Vs a Friend, then Join):\n${lastCode}`; }
+  const waUrl = () => 'https://wa.me/?text='+encodeURIComponent(msg());
+  function bars(){
+    if(mode!=='friend'){ $('movebar').hidden=true; $('sendbar').hidden=true; return; }
+    updateModeLine(); lastCode=enc(seed,moves);
+    $('movebar').hidden = !staged;
+    const w = !replaying && !staged && moves.length>0 && (phase!=='play' || turn!==mySide);
+    $('sendbar').hidden = !w; $('sendbar').classList.toggle('hi', phase!=='play');
+    if(w){ $('sendtxt').textContent = phase==='play' ? `Waiting for ${PL[turn].name} · move ${moves.length}/${PAWNS*2}` : 'Game over'; $('waLink').href = waUrl(); }
+  }
+  function stage(cd){
+    const {a,b}=cd.pair, dx=b.x-a.x, dy=b.y-a.y;
+    let t=Math.round(((cd.q.x-a.x)*dx+(cd.q.y-a.y)*dy)/(dx*dx+dy*dy)*4095); t=Math.max(1,Math.min(4094,t));
+    staged={m:[tokens.indexOf(a),tokens.indexOf(b),t]};
+    hover=[{pair:cd.pair,q:{x:a.x+dx*(t/4095),y:a.y+dy*(t/4095)}}]; pending=null; preview=null;
+    setStatus('Happy with this move? Confirm to send it to your friend, or undo.'); bars();
+  }
+  function confirmMove(){
+    if(!staged||replaying||turn!==mySide) return;
+    const m=staged.m; staged=null; hover=null; moves.push(m); apply(m); seen=moves.length;
+    startTurn(); save(); bars(); window.open(waUrl(),'_blank');
+  }
+  $('confirmBtn').onclick = confirmMove;
+  $('undoBtn').onclick = ()=>{ staged=null; hover=null; setStatus('Choose two matching lanterns with a clear line between them, and place a pawn on it.'); bars(); };
+  $('copyBtn').onclick = ()=>{ const t=msg(), b=$('copyBtn');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(()=>{ const x=document.createElement('textarea'); x.value=t; document.body.appendChild(x); x.select(); try{document.execCommand('copy');}catch(e){} x.remove(); });
+    b.textContent='Copied ✓'; setTimeout(()=>b.textContent='Copy message',1500); };
+  function step(gid){                 // catch-up replay: opponent’s unseen moves, one by one
+    clearTimeout(repT); if(gid!==gameId) return;
+    if(seen<moves.length){ apply(moves[seen]); seen++; save(); ui();
+      if(skipRep) return step(gid);
+      repT=setTimeout(()=>step(gid),1500); return; }
+    replaying=false; skipRep=false; $('skipBtn').hidden=true; startTurn(); bars();
+  }
+  function loadFriend(g){
+    mode='friend'; seed=g.sd; mySide=g.side; moves=g.mv.map(m=>m.slice()); seen=Math.min(g.seen,moves.length);
+    newGame(true,seed); phase='play'; menuOpen=false; $('start').hidden=true; pairs=[];
+    for(let i=0;i<seen;i++) apply(moves[i]);
+    replaying=true; skipRep=false; $('skipBtn').hidden = seen>=moves.length;
+    save(); bars(); ui(); step(gameId);
+  }
+  function importCode(txt){
+    const m=(txt||'').match(/lac-[A-Za-z0-9-]+/), d=m&&dec(m[0]);
+    if(!d) return 'That code doesn’t look right. Copy the whole code from your friend’s message.';
+    const ex=store()[d.sd];
+    try{
+      if(ex){
+        if(!ex.mv.every((v,i)=>!d.mv[i]||(v[0]===d.mv[i][0]&&v[1]===d.mv[i][1]&&v[2]===d.mv[i][2]))) return 'This code doesn’t match your saved copy of that game.';
+        if(d.mv.length>ex.mv.length) ex.mv=d.mv;
+        loadFriend(ex);
+      } else loadFriend({sd:d.sd,side:d.mv.length%2,mv:d.mv,seen:0});
+    }catch(e){ return 'That code couldn’t be loaded. Ask your friend to send it again.'; }
+    return '';
+  }
+  function hashIn(){
+    if(!/lac-/.test(location.hash)) return;
+    const e=importCode(location.hash.slice(1));
+    if(e){ settings.mode='friend'; menuOpen=true; $('start').hidden=false; syncMenu(); $('joinMsg').textContent=e; }
+  }
+  $('joinBtn').onclick = ()=>{ $('joinMsg').textContent = importCode($('joinIn').value); };
+  $('replyBtn').onclick = ()=>{ const e=importCode($('replyIn').value); $('replyMsg').textContent=e; if(!e) $('replyIn').value=''; };
+  function renderSaved(){
+    const h=$('saved'); h.innerHTML=''; const list=Object.values(store()).sort((a,b)=>b.ts-a.ts);
+    if(list.length){ const l=document.createElement('div'); l.className='lbl'; l.style.marginTop='12px'; l.textContent='Your friend games'; h.appendChild(l); }
+    list.forEach(g=>{ const n=g.mv.length, d=document.createElement('div'); d.className='sv';
+      const r=document.createElement('button'); r.textContent=`You are ${PL[g.side].name} · move ${n}/${PAWNS*2} · `+(n>=PAWNS*2?'finished':n%2===g.side?'your turn':'waiting'); r.onclick=()=>loadFriend(g);
+      const x=document.createElement('button'); x.textContent='✕'; x.title='Delete this saved game'; x.onclick=()=>{ const o=store(); delete o[g.sd]; putStore(o); renderSaved(); };
+      d.append(r,x); h.appendChild(d); });
+  }
+
+  try{ const sv=parseInt(localStorage.getItem('lacuna_style')); if(sv>=0 && sv<SETS.length) styleSet=sv; }catch(e){}
+  setStyle(styleSet);
+  newGame(true);
+  syncMenu();
+  requestAnimationFrame(draw);
+  hashIn(); addEventListener('hashchange',hashIn);
+})();
+</script>
+</body>
+</html>
