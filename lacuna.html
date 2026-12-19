@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lacuna v2.2 – a 2-player lantern game</title>
+<title>Lacuna v2.5 – a 2-player lantern game</title>
 <meta name="claude:search" content="Lacuna is a two-player abstract strategy game played in the browser on a round night pond scattered with glowing lanterns in seven colours. Choose a lantern style: flowers, sacred geometry runes, sci-fi beacons or Celtic knot designs. Players draw straight lines between matching lanterns, place a pawn on the line and collect both, then leftovers go to the nearest pawn in a slow animated finale. Play against a friend on one screen, against a CPU with two skill levels, or play a friend over several days by sharing WhatsApp codes.">
 <style>
   :root{
@@ -90,6 +90,8 @@
   .sbhead .mid{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:none}
   .modeline{font-size:12px;color:var(--muted);margin-top:-8px}
   :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  #pick{z-index:6}
+  .pg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px} .pg button{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;padding:10px 4px} .pg i{width:26px;height:26px;border-radius:50%;box-shadow:0 0 10px currentColor} .pg small{color:var(--muted);font-size:10px}
   .heatsw{position:absolute;left:12px;bottom:12px;z-index:4;display:flex;align-items:center;gap:8px;background:rgba(17,26,48,.92);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 8px;font-size:13px;color:var(--text);cursor:pointer;user-select:none}
   .heatsw[hidden]{display:none} .heatsw input{display:none}
   .heatsw .sw{width:34px;height:20px;border-radius:999px;background:#26365d;position:relative;transition:.2s}
@@ -112,10 +114,11 @@
     <div class="bar" id="movebar" hidden><button class="primary" id="confirmBtn">Confirm &amp; send via WhatsApp</button><button id="undoBtn">Undo</button></div>
     <div class="bar" id="sendbar" hidden><div class="br"><span id="sendtxt"></span><a class="btn" id="waLink" target="_blank" rel="noopener">Send via WhatsApp</a><button id="copyBtn">Copy message</button></div><div class="br"><input id="replyIn" placeholder="Paste your friend’s reply here"><button id="replyBtn">Load reply</button></div><div class="jm" id="replyMsg"></div></div>
     <label class="heatsw" id="heatSw" hidden><input type="checkbox" id="optHeat"><span class="sw"></span>Heatmap <i style="background:#ff8a1f"></i><i style="background:#4aa8ff"></i></label>
+    <div class="overlay" id="pick" hidden><div class="card"><h2 style="font-size:20px">Head start lantern</h2><p id="pickTxt">Player 1 (Ember) chooses one lantern to start in their scoring area. The other 48 lanterns are then scattered across the pond, and Ember moves first.</p><div class="pg" id="pickGrid"></div><button id="pickBack">Back</button></div></div>
     <div class="overlay" id="start">
       <div class="card">
-        <h2>LACUNA<small>v2.2</small></h2>
-        <p>Glowing lanterns float on a night pond. Link two matching lanterns with a clear line, drop a pawn on it and take both. Leftovers go to the nearest pawn, and the most colours wins.</p>
+        <h2>LACUNA<small>v2.5</small></h2>
+        <p>Glowing lanterns float on a night pond. Link two matching lanterns with a clear line, drop a pawn on it and take both. Leftovers go to the nearest pawn, and the most colours wins. Because Player 2 places the final pawn, Player 1 starts with one free lantern of their choice.</p>
         <div>
           <div class="lbl">Game mode</div>
           <div class="seg m">
@@ -147,7 +150,7 @@
       </div>
     </div></div>
   <aside class="panel">
-    <h1>LACUNA<span class="v">v2.2</span><small>Lanterns on a night pond · 2 players</small></h1>
+    <h1>LACUNA<span class="v">v2.5</span><small>Lanterns on a night pond · 2 players</small></h1>
     <div class="modeline" id="modeline"></div>
 
     <div class="turn p0" id="turn">
@@ -600,12 +603,12 @@
   }
 
   /* ---------- setup ---------- */
-  function newGame(bg,sd){
+  function newGame(bg,sd,bn){
     tokens = []; pawns = [];
     rnd = sd==null ? Math.random : mulberry32(sd); replaying=false; staged=null; clearTimeout(repT); $('optHeat').checked=false; heatFor=-1;
     const minD = 54, usable = R - 34;
     let guard = 0;
-    for(let c=0;c<NCOL;c++) for(let k=0;k<PER;k++){
+    for(let c=0;c<NCOL;c++) for(let k=0;k<(c===bn?PER-1:PER);k++){
       let x,y,ok;
       do{
         x = CX+(rnd()*2-1)*usable; y = CY+(rnd()*2-1)*usable;
@@ -615,10 +618,12 @@
       }while(!ok);
       tokens.push({color:c, x, y, rot:rnd()*TAU, owner:null, collected:false, contested:false});
     }
+    if(bn!=null) tokens.push({color:bn,x:-999,y:-999,rot:0,owner:0,collected:true,contested:false,bonus:true});
     turn = 0; pawnsLeft = [PAWNS,PAWNS]; phase = 'play';
     hover = null; pending = null; lastLine = null; preview = null; queue = []; qi = 0; spherePawns = -1;
     finalText = null; flash = null;
     sb = Array.from({length:NCOL},()=>Array.from({length:PER},()=>({owner:null,slot:0})));
+    if(bn!=null) claim(bn,0);
     wonState = Array(NCOL).fill(null); wcNow=[0,0]; wcBump=[-1e9,-1e9]; bestPawn=null;
     $('result').className = 'result'; $('skipBtn').hidden = true;
     gameId++; aiBusy = false;
@@ -900,7 +905,7 @@
     heatFor = gameId;
     const sg = 26/SS, rad = Math.ceil(sg*3), A = [new Float32Array(SW*SH), new Float32Array(SW*SH)];
     for(const t of tokens){
-      if(t.owner===null) continue;
+      if(t.owner===null||t.bonus) continue;
       const a = A[t.owner], cx = t.x/SS, cy = t.y/SS;
       for(let y=Math.max(0,Math.floor(cy-rad)); y<=Math.min(SH-1,cy+rad); y++)
         for(let x=Math.max(0,Math.floor(cx-rad)); x<=Math.min(SW-1,cx+rad); x++){
@@ -1388,10 +1393,13 @@
     if(b.dataset.side!==undefined) settings.human=+b.dataset.side;
     syncMenu();
   }));
-  $('startBtn').onclick = ()=>{ if(settings.mode==='friend'){ loadFriend({sd:(Math.random()*4294967296)>>>0,side:0,mv:[],seen:0}); return; }
-    mode=settings.mode; aiLevel=settings.level; human=settings.human;
-    menuOpen=false; $('start').hidden=true;
-    newGame();
+  $('startBtn').onclick = ()=>{
+    const fr = settings.mode==='friend', cpuFirst = settings.mode==='ai' && settings.human===1;
+    askBonus(cpuFirst, bn=>{
+      if(fr){ loadFriend({sd:(Math.random()*4294967296)>>>0,side:0,mv:[],seen:0,bn}); return; }
+      mode=settings.mode; aiLevel=settings.level; human=settings.human;
+      menuOpen=false; $('start').hidden=true; newGame(false,null,bn);
+    });
   };
   $('menuBtn').onclick = ()=>{ menuOpen=true; syncMenu(); $('start').hidden=false; };
   $('resumeBtn').onclick = ()=>{ menuOpen=false; $('start').hidden=true; };
@@ -1442,18 +1450,18 @@
   });
   window.addEventListener('keydown', e=>{ if(e.key==='Escape'){pending=null;hover=null;} });
 
-  $('newBtn').onclick = ()=>{ if(mode==='friend'){ $('menuBtn').onclick(); return; } if(phase!=='menu') newGame(); };
+  $('newBtn').onclick = ()=>{ if(mode==='friend'){ $('menuBtn').onclick(); return; } if(phase!=='menu') askBonus(isAI(0), bn=>newGame(false,null,bn)); };
   $('skipBtn').onclick = ()=>{ if(replaying){ skipRep=true; step(gameId); } else skipResolution(); };
 
   /* ---------- play a friend over several days ---------- */
   function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
   function d2(ax,ay,bx,by){ return Math.sqrt((ax-bx)*(ax-bx)+(ay-by)*(ay-by)); }
-  let rnd=Math.random, resRnd=Math.random, seed=0, mySide=0, moves=[], seen=0, replaying=false, skipRep=false, staged=null, repT=0, lastCode='';
+  let rnd=Math.random, resRnd=Math.random, bonus=0, seed=0, mySide=0, moves=[], seen=0, replaying=false, skipRep=false, staged=null, repT=0, lastCode='';
   const locked = () => replaying || (mode==='friend' && turn!==mySide);
   const choose = c => mode==='friend' ? stage(c) : place(c);
   const AL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-', KEY='lacuna_friend_games';
-  function enc(sd,mv){            // seed + moves -> "lac-…" (letters, digits, hyphen only)
-    const f=[[sd,32],[mv.length,4]]; mv.forEach(m=>f.push([m[0],6],[m[1],6],[m[2],12]));
+  function enc(sd,mv,bn){            // seed + moves -> "lac-…" (letters, digits, hyphen only)
+    const f=[[sd,32],[bn||0,3],[mv.length,4]]; mv.forEach(m=>f.push([m[0],6],[m[1],6],[m[2],12]));
     let b=1n; for(let i=f.length-1;i>=0;i--) b=(b<<BigInt(f[i][1]))|BigInt(f[i][0]);
     b=(b<<12n)|BigInt(Number(b%4093n));
     let o=''; while(b>0n){ o=AL[Number(b%63n)]+o; b/=63n; } return 'lac-'+o;
@@ -1462,13 +1470,13 @@
     try{ let b=0n; for(const ch of c.slice(4)){ const i=AL.indexOf(ch); if(i<0) return null; b=b*63n+BigInt(i); }
       const k=Number(b&4095n); b>>=12n; if(Number(b%4093n)!==k) return null;
       const g=n=>{ const v=Number(b&((1n<<BigInt(n))-1n)); b>>=BigInt(n); return v; };
-      const sd=g(32), n=g(4), mv=[]; for(let i=0;i<n;i++) mv.push([g(6),g(6),g(12)]);
-      return b===1n ? {sd,mv} : null;
+      const sd=g(32), bn=g(3), n=g(4), mv=[]; for(let i=0;i<n;i++) mv.push([g(6),g(6),g(12)]);
+      return b===1n ? {sd,bn,mv} : null;
     }catch(e){ return null; }
   }
   const store = () => { try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } };
   const putStore = o => { try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){} };
-  function save(){ if(mode!=='friend') return; const o=store(); o[seed]={sd:seed,side:mySide,mv:moves,seen,ts:Date.now()}; putStore(o); }
+  function save(){ if(mode!=='friend') return; const o=store(); o[seed]={sd:seed,side:mySide,bn:bonus,mv:moves,seen,ts:Date.now()}; putStore(o); }
   function apply(m){ const a=tokens[m[0]], b=tokens[m[1]], t=m[2]/4095; if(!a||!b||a.collected||b.collected) throw new Error('bad move');
     commit({a,b},{x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t}); }
   function msg(){ const n=moves.length, u=location.href.split('#')[0];
@@ -1477,7 +1485,7 @@
   const waUrl = () => 'https://wa.me/?text='+encodeURIComponent(msg());
   function bars(){
     if(mode!=='friend'){ $('movebar').hidden=true; $('sendbar').hidden=true; return; }
-    updateModeLine(); lastCode=enc(seed,moves);
+    updateModeLine(); lastCode=enc(seed,moves,bonus);
     $('movebar').hidden = !staged;
     const w = !replaying && !staged && moves.length>0 && (phase!=='play' || turn!==mySide);
     $('sendbar').hidden = !w; $('sendbar').classList.toggle('hi', phase!=='play');
@@ -1508,8 +1516,8 @@
     replaying=false; skipRep=false; $('skipBtn').hidden=true; startTurn(); bars();
   }
   function loadFriend(g){
-    mode='friend'; seed=g.sd; mySide=g.side; moves=g.mv.map(m=>m.slice()); seen=Math.min(g.seen,moves.length);
-    newGame(true,seed); phase='play'; menuOpen=false; $('start').hidden=true; pairs=[];
+    mode='friend'; seed=g.sd; mySide=g.side; bonus=g.bn||0; moves=g.mv.map(m=>m.slice()); seen=Math.min(g.seen,moves.length);
+    newGame(true,seed,bonus); phase='play'; menuOpen=false; $('start').hidden=true; pairs=[];
     for(let i=0;i<seen;i++) apply(moves[i]);
     replaying=true; skipRep=false; $('skipBtn').hidden = seen>=moves.length;
     save(); bars(); ui(); step(gameId);
@@ -1523,7 +1531,7 @@
         if(!ex.mv.every((v,i)=>!d.mv[i]||(v[0]===d.mv[i][0]&&v[1]===d.mv[i][1]&&v[2]===d.mv[i][2]))) return 'This code doesn’t match your saved copy of that game.';
         if(d.mv.length>ex.mv.length) ex.mv=d.mv;
         loadFriend(ex);
-      } else loadFriend({sd:d.sd,side:d.mv.length%2,mv:d.mv,seen:0});
+      } else loadFriend({sd:d.sd,side:d.mv.length%2,bn:d.bn,mv:d.mv,seen:0});
     }catch(e){ return 'That code couldn’t be loaded. Ask your friend to send it again.'; }
     return '';
   }
@@ -1534,6 +1542,15 @@
   }
   $('joinBtn').onclick = ()=>{ $('joinMsg').textContent = importCode($('joinIn').value); };
   $('replyBtn').onclick = ()=>{ const e=importCode($('replyIn').value); $('replyMsg').textContent=e; if(!e) $('replyIn').value=''; };
+  function askBonus(cpuFirst, cb){   // Player 1 picks one free flower for their scoring area
+    if(cpuFirst){ cb(Math.floor(Math.random()*NCOL)); return; }
+    const g=$('pickGrid'); g.innerHTML='';
+    COLORS.forEach((col,c)=>{ const b=document.createElement('button'); b.style.color=col.c;
+      b.innerHTML=`<i style="background:${col.c}"></i><span style="color:var(--text)">${col.name}</span>`;
+      b.onclick=()=>{ $('pick').hidden=true; cb(c); }; g.appendChild(b); });
+    $('pick').hidden=false;
+  }
+  $('pickBack').onclick = ()=>{ $('pick').hidden=true; };
   function renderSaved(){
     const h=$('saved'); h.innerHTML=''; const list=Object.values(store()).sort((a,b)=>b.ts-a.ts);
     if(list.length){ const l=document.createElement('div'); l.className='lbl'; l.style.marginTop='12px'; l.textContent='Your friend games'; h.appendChild(l); }
