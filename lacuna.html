@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lacuna v2.5 – a 2-player lantern game</title>
+<title>Lacuna v2.6 – a 2-player lantern game</title>
 <meta name="claude:search" content="Lacuna is a two-player abstract strategy game played in the browser on a round night pond scattered with glowing lanterns in seven colours. Choose a lantern style: flowers, sacred geometry runes, sci-fi beacons or Celtic knot designs. Players draw straight lines between matching lanterns, place a pawn on the line and collect both, then leftovers go to the nearest pawn in a slow animated finale. Play against a friend on one screen, against a CPU with two skill levels, or play a friend over several days by sharing WhatsApp codes.">
 <style>
   :root{
@@ -111,13 +111,13 @@
 <body>
 <div class="app">
   <div class="stage"><canvas id="c" width="760" height="708"></canvas>
-    <div class="bar" id="movebar" hidden><button class="primary" id="confirmBtn">Confirm &amp; send via WhatsApp</button><button id="undoBtn">Undo</button></div>
+    <div class="bar" id="movebar" hidden><button class="primary" id="confirmBtn">Confirm &amp; Send</button><button id="undoBtn">Undo</button></div>
     <div class="bar" id="sendbar" hidden><div class="br"><span id="sendtxt"></span><a class="btn" id="waLink" target="_blank" rel="noopener">Send via WhatsApp</a><button id="copyBtn">Copy message</button></div><div class="br"><input id="replyIn" placeholder="Paste your friend’s reply here"><button id="replyBtn">Load reply</button></div><div class="jm" id="replyMsg"></div></div>
     <label class="heatsw" id="heatSw" hidden><input type="checkbox" id="optHeat"><span class="sw"></span>Heatmap <i style="background:#ff8a1f"></i><i style="background:#4aa8ff"></i></label>
     <div class="overlay" id="pick" hidden><div class="card"><h2 style="font-size:20px">Head start lantern</h2><p id="pickTxt">Player 1 (Ember) chooses one lantern to start in their scoring area. The other 48 lanterns are then scattered across the pond, and Ember moves first.</p><div class="pg" id="pickGrid"></div><button id="pickBack">Back</button></div></div>
     <div class="overlay" id="start">
       <div class="card">
-        <h2>LACUNA<small>v2.5</small></h2>
+        <h2>LACUNA<small>v2.6</small></h2>
         <p>Glowing lanterns float on a night pond. Link two matching lanterns with a clear line, drop a pawn on it and take both. Leftovers go to the nearest pawn, and the most colours wins. Because Player 2 places the final pawn, Player 1 starts with one free lantern of their choice.</p>
         <div>
           <div class="lbl">Game mode</div>
@@ -150,7 +150,7 @@
       </div>
     </div></div>
   <aside class="panel">
-    <h1>LACUNA<span class="v">v2.5</span><small>Lanterns on a night pond · 2 players</small></h1>
+    <h1>LACUNA<span class="v">v2.6</span><small>Lanterns on a night pond · 2 players</small></h1>
     <div class="modeline" id="modeline"></div>
 
     <div class="turn p0" id="turn">
@@ -1501,7 +1501,7 @@
   function confirmMove(){
     if(!staged||replaying||turn!==mySide) return;
     const m=staged.m; staged=null; hover=null; moves.push(m); apply(m); seen=moves.length;
-    startTurn(); save(); bars(); window.open(waUrl(),'_blank');
+    startTurn(); save(); bars();
   }
   $('confirmBtn').onclick = confirmMove;
   $('undoBtn').onclick = ()=>{ staged=null; hover=null; setStatus('Choose two matching lanterns with a clear line between them, and place a pawn on it.'); bars(); };
