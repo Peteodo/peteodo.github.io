@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lacuna v2.6 – a 2-player lantern game</title>
+<title>Lacuna v2.9 – a 2-player lantern game</title>
 <meta name="claude:search" content="Lacuna is a two-player abstract strategy game played in the browser on a round night pond scattered with glowing lanterns in seven colours. Choose a lantern style: flowers, sacred geometry runes, sci-fi beacons or Celtic knot designs. Players draw straight lines between matching lanterns, place a pawn on the line and collect both, then leftovers go to the nearest pawn in a slow animated finale. Play against a friend on one screen, against a CPU with two skill levels, or play a friend over several days by sharing WhatsApp codes.">
 <style>
   :root{
@@ -117,7 +117,7 @@
     <div class="overlay" id="pick" hidden><div class="card"><h2 style="font-size:20px">Head start lantern</h2><p id="pickTxt">Player 1 (Ember) chooses one lantern to start in their scoring area. The other 48 lanterns are then scattered across the pond, and Ember moves first.</p><div class="pg" id="pickGrid"></div><button id="pickBack">Back</button></div></div>
     <div class="overlay" id="start">
       <div class="card">
-        <h2>LACUNA<small>v2.6</small></h2>
+        <h2>LACUNA<small>v2.9</small></h2>
         <p>Glowing lanterns float on a night pond. Link two matching lanterns with a clear line, drop a pawn on it and take both. Leftovers go to the nearest pawn, and the most colours wins. Because Player 2 places the final pawn, Player 1 starts with one free lantern of their choice.</p>
         <div>
           <div class="lbl">Game mode</div>
@@ -150,7 +150,7 @@
       </div>
     </div></div>
   <aside class="panel">
-    <h1>LACUNA<span class="v">v2.6</span><small>Lanterns on a night pond · 2 players</small></h1>
+    <h1>LACUNA<span class="v">v2.9</span><small>Lanterns on a night pond · 2 players</small></h1>
     <div class="modeline" id="modeline"></div>
 
     <div class="turn p0" id="turn">
@@ -974,6 +974,17 @@
     ctx.restore();
   }
 
+  // Ember = 5-point star, Frost = 4-point sparkle (different shapes as well as colours)
+  function starPath(x,y,r,player){
+    const n = player===0 ? 5 : 4, inner = player===0 ? .5 : .42;
+    ctx.beginPath();
+    for(let i=0;i<n*2;i++){
+      const a = -Math.PI/2 + i*Math.PI/n, rr = i%2 ? r*inner : r;
+      const px = x+Math.cos(a)*rr, py = y+Math.sin(a)*rr;
+      if(i) ctx.lineTo(px,py); else ctx.moveTo(px,py);
+    }
+    ctx.closePath();
+  }
   function drawPawn(p, ghost, time){
     const col = PL[p.player].c;
     ctx.save();
@@ -993,28 +1004,29 @@
     }
     if(!ghost && time){
       ctx.globalAlpha = star ? .16+.26*k : .07+.12*k;
-      ctx.beginPath(); ctx.arc(p.x,p.y,PR+5+k*(star?10:4),0,TAU); ctx.fillStyle=col; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x,p.y,(PR+5+k*(star?10:4))*.8,0,TAU); ctx.fillStyle=col; ctx.fill();
       ctx.globalAlpha = 1;
       const sc = 1+(star?0.22:0.06)*k;
       ctx.translate(p.x,p.y); ctx.scale(sc,sc); ctx.translate(-p.x,-p.y);
     }
-    if(ghost) ctx.globalAlpha=.6;
-    ctx.shadowColor=col; ctx.shadowBlur=ghost?6:10+6*k;
-    ctx.beginPath(); ctx.arc(p.x,p.y,PR,0,TAU);
+    if(ghost) ctx.globalAlpha=.85;
+    if(!ghost && phase==='play' && p.pulse && time && time-p.pulse<600){   // twinkle as the star lands
+      const q = 1-(time-p.pulse)/600;
+      ctx.translate(p.x,p.y); ctx.rotate(q*1.2); ctx.scale(1+q*.6,1+q*.6); ctx.translate(-p.x,-p.y);
+    }
+    ctx.shadowColor=col; ctx.shadowBlur=(ghost?6:10+6*k)*.8;
+    const SR = PR*1.15; ctx.lineJoin='round';
+    starPath(p.x,p.y,SR,p.player);
     ctx.fillStyle=col; ctx.fill();
     ctx.shadowBlur=0;
-    ctx.lineWidth=2; ctx.strokeStyle='#0a1020'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(p.x,p.y,PR+2.2,0,TAU);
-    ctx.lineWidth=1.5; ctx.strokeStyle='#ffffffcc'; ctx.stroke();
+    starPath(p.x,p.y,SR*.55,p.player);
+    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fill();
     if(!ghost && p.n>0 && $('optCount').checked && (phase==='resolving'||phase==='over')){
       // lanterns claimed in the resolution phase, shown in the middle of the pawn
       const kb = Math.max(0, 1-(time-p.cbump)/800);
-      const fs = (p.n>=10 ? 10 : 13)*(1+.5*kb);
+      const fs = (p.n>=10 ? 8.5 : 11)*(1+.5*kb);
       ctx.fillStyle='#0a1020'; ctx.font='800 '+fs.toFixed(1)+'px system-ui';
       ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(p.n),p.x,p.y+.6);
-    } else {
-      ctx.beginPath(); ctx.arc(p.x,p.y,PR*.42,0,TAU);
-      ctx.fillStyle = p.player===0 ? '#0a1020' : '#4a73b8'; ctx.fill();
     }
     ctx.restore();
   }
