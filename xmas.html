@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Christmas Dinner Oven Planner</title>
+<meta name="claude:search" content="A Christmas dinner oven planner. You enter your ovens, hob rings and each dish with temperature and timings, choose a serving time, and it produces a minute-by-minute schedule of what goes in which oven and shelf and when. Looks like a clean mobile-friendly festive checklist app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbf7f1;--card:#fff;--tx:#1f2a24;--mu:#66726b;--ac:#b3202a;--ac2:#1d5c3a;--bd:#e4ddd0;--wn:#fff1d6;--wt:#6b4300;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a16;--card:#1e2721;--tx:#eef2ee;--mu:#9fb0a5;--ac:#e0505a;--ac2:#5fbf88;--bd:#33423a;--wn:#3a2d10;--wt:#ffd98a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a16;--card:#1e2721;--tx:#eef2ee;--mu:#9fb0a5;--ac:#e0505a;--ac2:#5fbf88;--bd:#33423a;--wn:#3a2d10;--wt:#ffd98a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0 2px}h2{font-size:1.1rem;margin:24px 0 8px;color:var(--ac2)}
+.sub,.hint{color:var(--mu);font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:8px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+label{display:block;font-size:.8rem;color:var(--mu)}
+input,select{width:100%;font:inherit;font-size:16px;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);margin-top:2px}
+.chk{display:flex;align-items:center;gap:8px;color:var(--tx);font-size:.95rem;margin-top:6px}.chk input{width:auto;margin:0}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:var(--ac2);color:#fff}
+button.x{background:none;color:var(--ac);padding:4px 8px;font-size:.85rem}
+button.s{background:var(--card);color:var(--ac2);border:1px dashed var(--ac2);width:100%;margin-top:4px}
+button.big{background:var(--ac);width:100%;font-size:1.1rem;padding:14px;margin-top:12px}
+.w{background:var(--wn);color:var(--wt);border-radius:10px;padding:8px 12px;margin:6px 0;font-size:.9rem}
+.sum{background:var(--ac2);color:#fff;border-radius:12px;padding:12px;margin:12px 0;font-weight:600}
+ol{list-style:none;padding:0;margin:0}
+li.st{display:flex;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:6px 0}
+.tm{min-width:68px;font-weight:700;color:var(--ac)}
+li.st.set{border-left:4px solid #d98a00}li.st.in{border-left:4px solid var(--ac2)}li.st.out{border-left:4px solid var(--ac)}li.st.srv{border-left:4px solid gold;font-weight:700}
+textarea{width:100%;height:140px;margin-top:8px}
+@media print{.noprint,button{display:none!important}body{background:#fff;color:#000}li.st,.card{border-color:#999;break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>🦃 Christmas Oven Planner</h1>
+<div class="sub">Work out exactly when everything goes in and comes out.</div>
+
+<div class="noprint">
+<h2>1. Your kitchen</h2>
+<div id="ovens"></div>
+<button class="s" data-act="addo">+ Add an oven</button>
+<div class="card"><div class="g2" style="margin-top:0"><label>Hob rings (boiling/frying)<input type="number" id="rings" min="0" max="8" inputmode="numeric" data-a="s" data-k="rings"></label><label>Microwaves<input type="number" id="mic" min="0" max="3" inputmode="numeric" data-a="s" data-k="mic"></label></div><div class="g2"><label>Air fryers<input type="number" id="af" min="0" max="3" inputmode="numeric" data-a="s" data-k="af"></label><label>Baskets per air fryer<input type="number" id="afb" min="1" max="2" inputmode="numeric" data-a="s" data-k="afb"></label></div></div>
+<div class="hint">Shelves are counted from the top. “Trays side by side” is how many trays fit across one shelf.</div>
+
+<h2>2. Your food</h2>
+<div class="hint">Enter a conventional or fan temperature: the other fills in 20°C different. Edit it to override. The oven’s fan setting decides which is used.</div>
+<div id="foods"></div>
+<button class="s" data-act="addf">+ Add a food</button>
+
+<h2>3. Serving time</h2>
+<div class="card"><label>I want to serve at<input type="time" id="serve" data-a="s" data-k="serve"></label></div>
+<button class="big" data-act="plan">Plan Cooking Schedule</button>
+<button class="x" data-act="reset" style="margin-top:8px">Reset to example setup</button>
+</div>
+
+<div id="res"></div>
+</main>
+<script>
+const KEY='xmasOvenPlanner1';
+const def=()=>({ovens:[{fan:true,sh:3,tr:2}],rings:4,mic:1,serve:'15:15',foods:[
+{n:'Turkey',t:'oven',c:180,f:160,m:210,r:45,q:2},
+{n:'Roast potatoes',t:'oven',c:200,f:180,m:60,r:0,q:1},
+{n:'Parsnips',t:'oven',c:200,f:180,m:45,r:0,q:1},
+{n:'Pigs in blankets',t:'oven',c:200,f:180,m:30,r:0,q:1},
+{n:'Stuffing',t:'oven',c:180,f:160,m:40,r:0,q:1},
+{n:'Carrots',t:'boil',c:0,f:0,m:15,r:0,q:1},
+{n:'Sprouts',t:'boil',c:0,f:0,m:8,r:0,q:1}]});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.ovens||!S.foods)S=def();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const p=n=>String(n).padStart(2,'0');
+const fmt=m=>{const x=((m%1440)+1440)%1440,h=Math.floor(x/60);return (h%12||12)+':'+p(x%60)+(h<12?'am':'pm')+(m<0?' (day before)':'')};
+const toMin=v=>{const a=(v||'15:15').split(':');return +a[0]*60+ +a[1]};
+const inp=(a,i,k,v,l,ex='')=>`<label>${l}<input ${ex||'type="number" inputmode="numeric" min="0"'} value="${esc(v)}" data-a="${a}" data-i="${i}" data-k="${k}"></label>`;
+
+function render(){
+ $('#ovens').innerHTML=S.ovens.map((o,i)=>`<div class="card"><div class="row"><b>Oven ${i+1}</b><button class="x" data-act="delo" data-i="${i}">Remove</button></div>
+ <label class="chk"><input type="checkbox" ${o.fan?'checked':''} data-a="ovens" data-i="${i}" data-k="fan"> Fan assisted</label>
+ <div class="g2">${inp('ovens',i,'sh',o.sh,'Shelves','type="number" inputmode="numeric" min="1" max="8"')}${inp('ovens',i,'tr',o.tr,'Trays side by side','type="number" inputmode="numeric" min="1" max="4"')}</div></div>`).join('');
+ $('#foods').innerHTML=S.foods.map((f,i)=>{const b=f.t==='boil',mw=f.t==='mw',af=f.t==='af',fr=f.t==='fry';return `<div class="card"><div class="row"><b>${esc(f.n)||'New food'}</b><button class="x" data-act="delf" data-i="${i}">Remove</button></div>
+ <div class="g2">${inp('foods',i,'n',f.n,'Name','type="text"')}<label>Method<select data-a="foods" data-i="${i}" data-k="t"><option value="oven" ${b||mw||af||fr?'':'selected'}>Oven</option><option value="boil" ${b?'selected':''}>Boil (hob)</option><option value="fry" ${fr?'selected':''}>Fry (hob)</option><option value="mw" ${mw?'selected':''}>Microwave</option><option value="af" ${af?'selected':''}>Air fryer</option></select></label></div>
+ ${af?`<div class="g2">${inp('foods',i,'c',f.c,'Air fryer temperature °C')}</div>`:''}${b||mw||af||fr?'':`<div class="g2">${inp('foods',i,'c',f.c,'Conventional °C')}${inp('foods',i,'f',f.f,'Fan °C')}</div>`}
+ <div class="g2">${inp('foods',i,'m',f.m,b?'Boil time (min)':fr?'Fry time (min)':mw?'Microwave time (min)':'Cook time (min)')}${inp('foods',i,'r',f.r,b?'Drain/hold (min)':fr?'Hold (min)':mw?'Stand time (min)':'Rest/stand (min)')}</div>
+ ${mw||fr?`<div class="g2">${inp('foods',i,'pw',f.pw||'',mw?'Power (optional, e.g. 800W)':'Heat (optional, e.g. medium-high)','type="text"')}</div>`:b||af?'':`<div class="g2">${inp('foods',i,'q',f.q,'Trays/tins used','type="number" inputmode="numeric" min="1" max="8"')}</div>`}</div>`}).join('');
+ $('#rings').value=S.rings;$('#mic').value=S.mic==null?1:S.mic;$('#af').value=S.af||0;$('#afb').value=S.afb||1;$('#serve').value=S.serve;
+}
+
+document.addEventListener('change',e=>{
+ const t=e.target,a=t.dataset.a;if(!a)return;
+ const k=t.dataset.k,o=a==='s'?S:S[a][t.dataset.i];
+ const v=t.type==='checkbox'?t.checked:(t.type==='number'?(t.value===''?0:+t.value):t.value);
+ o[k]=v;
+ if(a==='foods'){
+  if(k==='c'){o.cM=1;if(!o.fM)o.f=v-20}
+  if(k==='f'){o.fM=1;if(!o.cM)o.c=v+20}
+ }
+ save();$('#res').innerHTML='';
+ if(a!=='s')render();
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const a=b.dataset.act,i=+b.dataset.i;
+ if(a==='addo')S.ovens.push({fan:true,sh:3,tr:2});
+ else if(a==='delo')S.ovens.splice(i,1);
+ else if(a==='addf')S.foods.push({n:'',t:'oven',c:180,f:160,m:60,r:0,q:1});
+ else if(a==='delf')S.foods.splice(i,1);
+ else if(a==='reset'){S=def()}
+ else if(a==='plan'){plan();return}
+ else if(a==='copy'){copyText();return}
+ save();$('#res').innerHTML='';render();
+});
+
+let TXT='';
+function plan(){
+ const W=[],E=[],serve=toMin(S.serve),fl=S.foods.filter(f=>f.m>0);
+ const nm=f=>f.n||'Unnamed item';
+ const ov=S.ovens.map((o,i)=>({o,i,sl:Array.from({length:Math.max(1,o.sh)*Math.max(1,o.tr)},()=>[]),it:[]}));
+ const hob=[],P=[],B=[];
+ if(!fl.length)W.push('Add at least one food with a cooking time greater than zero.');
+ const ma=fl.filter(f=>f.t==='mw'),fa=fl.filter(f=>f.t==='af');
+ const oa=fl.filter(f=>f.t!=='boil'&&f.t!=='fry'&&f.t!=='mw'&&f.t!=='af').sort((a,b)=>b.c-a.c||b.m-a.m);
+ const ba=fl.filter(f=>f.t==='boil'||f.t==='fry');
+ // Hottest items are placed first; cooler, longer items (e.g. turkey) shift earlier to rest while the oven is turned up.
+ for(const f of oa){
+  const q=Math.max(1,f.q|0),R=f.r||0;let ok=0;
+  if(!ov.some(v=>v.sl.length>=q)){W.push(`${nm(f)} needs ${q} tray(s) but no oven has that much space.`);continue}
+  loop:for(let off=0;off<=180;off+=5){
+   const e=serve-R-off,s=e-f.m;
+   for(const v of ov){
+    const T=v.o.fan?f.f:f.c;
+    if(v.it.some(x=>x.s<e&&x.e>s&&Math.abs(x.T-T)>10))continue;
+    const fr=[];v.sl.forEach((a,k)=>{if(!a.some(x=>x[0]<e&&x[1]>s))fr.push(k)});
+    if(fr.length<q)continue;
+    const tr=Math.max(1,v.o.tr);let pick=null;
+    for(let sh=0;sh<v.o.sh&&!pick;sh++){const g=fr.filter(k=>Math.floor(k/tr)===sh);if(g.length>=q)pick=g.slice(0,q)}
+    pick=pick||fr.slice(0,q);
+    pick.forEach(k=>v.sl[k].push([s,e]));
+    v.it.push({s,e,T});P.push({f,v,s,e,T,off,pick,R,tr});ok=1;break loop;
+   }
+  }
+  if(!ok)W.push(`Could not fit ${nm(f)} into your ovens without clashing with other food. Try another oven or fewer trays.`);
+ }
+ for(const f of ba){
+  const R=f.r||0;let ok=0;
+  for(let off=0;off<=180&&!ok;off+=5){
+   const e=serve-R-off,s=e-f.m;
+   if(hob.filter(x=>x[0]<e&&x[1]>s).length<S.rings){hob.push([s,e]);B.push({f,s,e,off,R});ok=1}
+  }
+  if(!ok)W.push(`No free hob ring for ${nm(f)}. Add more rings or reduce boiled items.`);
+ }
+ const MC=S.mic==null?1:S.mic,mic=[],M=[];
+ for(const f of ma){
+  const R=f.r||0;let ok=0;
+  for(let off=0;off<=180&&!ok;off+=5){
+   const e=serve-R-off,s=e-f.m;
+   if(mic.filter(x=>x[0]<e&&x[1]>s).length<MC){mic.push([s,e]);M.push({f,s,e,off,R});ok=1}
+  }
+  if(!ok)W.push(`No free microwave slot for ${nm(f)}. Add a microwave or reduce microwaved items.`);
+ }
+ const BK=Math.max(1,S.afb||1),AC=(S.af||0)*BK,afs=Array.from({length:AC},()=>[]),A=[];
+ for(const f of fa){
+  if(AC<1)continue;
+  const R=f.r||0;let ok=0;
+  for(let off=0;off<=180&&!ok;off+=5){
+   const e=serve-R-off,s=e-f.m;
+   const k=afs.findIndex(a=>!a.some(x=>x[0]<e&&x[1]>s));
+   if(k>=0){afs[k].push([s,e]);A.push({f,s,e,off,R,k});ok=1}
+  }
+  if(!ok)W.push(`No free air fryer basket for ${nm(f)}. Add an air fryer or reduce air-fried items.`);
+ }
+ const add=(t,o,k,x)=>E.push({t,o,k,x});
+ for(const z of P){
+  const {f,v,s,e,T,off,pick,R,tr}=z,fan=v.o.fan?'fan':'conventional';
+  const loc=pick.map(k=>`shelf ${Math.floor(k/tr)+1}${tr>1?', position '+(k%tr+1)+' of '+tr:''}`).join(' + ');
+  add(s,2,'in',`Put ${nm(f)} in Oven ${v.i+1} (${T}°C ${fan}) on ${loc}.`);
+  const rs=R+off;
+  add(e,0,'out',`Take ${nm(f)} out of Oven ${v.i+1}.${rs>0?` Cover with foil and rest/keep warm for ${rs} min.`:''}`);
+  if(off>0)W.push(`${nm(f)} comes out ${off} min earlier than ideal to free the oven for hotter food. Keep it covered and warm.`);
+ }
+ for(const z of B){
+  const {f,s,e,off,R}=z;
+  add(s,2,'in',`Start ${f.t==='fry'?'frying':'boiling'} ${nm(f)} on the hob${f.t==='fry'&&f.pw?' ('+f.pw+' heat)':''}.`);
+  add(e,0,'out',`${f.t==='fry'?'Take '+nm(f)+' off the heat':'Drain '+nm(f)}.${R+off>0?` Keep warm for ${R+off} min.`:''}`);
+  if(off>0)W.push(`${nm(f)} is ${f.t==='fry'?'fried':'boiled'} ${off} min early because the hob rings are busy. Keep it covered and warm.`);
+ }
+ for(const v of ov){
+  const it=P.filter(z=>z.v===v).sort((a,b)=>a.s-b.s);let me=-Infinity;
+  for(const z of it){
+   if(me<=z.s){
+    const t=Math.max(z.s-15,me===-Infinity?-1e9:me);
+    add(t,1,'set',`${me===-Infinity?'Turn on and preheat':'Set'} Oven ${v.i+1} to ${z.T}°C (${v.o.fan?'fan':'conventional'}).`);
+   }
+   me=Math.max(me,z.e);
+  }
+ }
+ for(const z of M){
+  const {f,s,e,off,R}=z;
+  add(s,2,'in',`Put ${nm(f)} in the microwave${f.pw?' ('+f.pw+')':''}.`);
+  add(e,0,'out',`Take ${nm(f)} out of the microwave.${R+off>0?` Let it stand/keep warm for ${R+off} min.`:''}`);
+  if(off>0)W.push(`${nm(f)} is microwaved ${off} min early because the microwave is busy. Keep it covered and warm.`);
+ }
+ for(const z of A){
+  const {f,s,e,off,R,k}=z,loc=`air fryer ${Math.floor(k/BK)+1}${BK>1?', basket '+(k%BK+1):''}`;
+  add(s-5,1,'set',`Preheat ${loc} to ${f.c}°C.`);
+  add(s,2,'in',`Put ${nm(f)} in ${loc} (${f.c}°C).`);
+  add(e,0,'out',`Take ${nm(f)} out of ${loc}.${R+off>0?` Rest/keep warm for ${R+off} min.`:''}`);
+  if(off>0)W.push(`${nm(f)} is air-fried ${off} min early because the air fryer is busy. Keep it covered and warm.`);
+ }
+ add(serve,3,'srv','🎄 Serve Christmas dinner!');
+ E.sort((a,b)=>a.t-b.t||a.o-b.o);
+ if(E.length&&E[0].t<0)W.push('The schedule starts before midnight on the day before. Consider a later serving time, more oven space, or less food.');
+ if(S.rings<1&&ba.length)W.push('You have no hob rings set, so boiled or fried items cannot be scheduled.');
+ if(MC<1&&ma.length)W.push('You have no microwaves set, so microwaved items cannot be scheduled.');
+ if(AC<1&&fa.length)W.push('You have no air fryers set, so air-fried items cannot be scheduled.');
+ const first=E[0]?E[0].t:serve;
+ const ic={set:'🌡️',in:'➡️',out:'✅',srv:''};
+ TXT=`Christmas dinner plan (serve ${fmt(serve)})\n`+E.map(x=>`${fmt(x.t)}  ${x.x}`).join('\n');
+ $('#res').innerHTML=`<h2>Your cooking schedule</h2>
+ <div class="sum">Start at ${fmt(first)} · Serve at ${fmt(serve)}</div>
+ ${[...new Set(W)].map(w=>`<div class="w">⚠️ ${esc(w)}</div>`).join('')}
+ <ol>${E.map(x=>`<li class="st ${x.k}"><span class="tm">${fmt(x.t).replace(' (day before)','<br><small>day before</small>')}</span><span>${ic[x.k]} ${esc(x.x)}</span></li>`).join('')}</ol>
+ <div class="noprint"><button class="big" data-act="copy" style="background:var(--ac2)">Copy schedule as text</button><div id="cp"></div>
+ <div class="hint" style="margin-top:8px">To print or save as a PDF, use the artifact’s Export → PDF menu.</div></div>`;
+ $('#res').scrollIntoView({behavior:'smooth'});
+}
+async function copyText(){
+ try{await navigator.clipboard.writeText(TXT);$('#cp').innerHTML='<div class="hint">Copied ✓</div>'}
+ catch(e){$('#cp').innerHTML=`<textarea readonly>${esc(TXT)}</textarea><div class="hint">Copy was blocked: select the text above to copy it.</div>`}
+}
+render();
+</script>
+</body>
+</html>
