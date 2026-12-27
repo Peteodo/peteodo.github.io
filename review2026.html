@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pete’s 2026: Year in Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10131f;--ink:#fbfaf4;--mute:#b4b8cc;--lime:#c8ff5a;--sky:#86e8ff;--pink:#ff9ecb;--line:#ffffff24}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:52px}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.5 Montserrat,system-ui,sans-serif;overflow-x:hidden}
+nav{position:fixed;inset:0 0 auto;height:52px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;background:#10131fdd;backdrop-filter:blur(16px);border-bottom:1px solid var(--line);z-index:9;font-size:13px}
+nav a{color:var(--ink);text-decoration:none;margin-left:20px}nav a:hover{color:var(--lime)}
+#bar{position:fixed;top:52px;left:0;height:3px;width:0;background:var(--lime);z-index:10}
+section{padding:110px max(6vw,calc(50% - 560px));border-bottom:1px solid var(--line)}
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(circle at 80% 20%,#35307a,transparent 60%)}
+h1{font-size:clamp(46px,11vw,150px);line-height:.95;font-weight:900;letter-spacing:-.05em}
+h2{font-size:clamp(34px,6vw,84px);line-height:1.02;font-weight:800;letter-spacing:-.035em;margin-bottom:24px}
+.lead{font-size:clamp(18px,2vw,24px);max-width:36ch;color:var(--mute);margin-top:24px}
+.big{display:block;font-size:clamp(90px,22vw,280px);line-height:1;font-weight:900;letter-spacing:-.06em;color:var(--lime);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:36px;margin-top:56px}
+.s{border-top:3px solid var(--sky);padding-top:16px}
+.s b{display:block;font-size:clamp(48px,6vw,76px);line-height:1;font-weight:900;letter-spacing:-.04em}
+.s strong{display:block;margin:8px 0 2px}.s span{color:var(--mute);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin-top:20px}
+.chips li{border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px}
+h3{margin-top:56px;font-size:22px}
+.alt{background:#181c2e}
+.flip{background:var(--lime);color:var(--bg)}.flip .big{color:var(--bg)}.flip .lead,.flip .s span{color:#2b3040}.flip .s{border-color:var(--bg)}
+.js [data-r]{opacity:0;transform:translateY(40px);transition:.7s}.js [data-r].in{opacity:1;transform:none}
+@media(max-width:700px){nav div{display:none}section{padding-top:80px;padding-bottom:80px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js [data-r]{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+<nav><strong>PETEO 2026</strong><div><a href="#pitch">Football</a><a href="#play">Play</a><a href="#fuel">Fuel</a><a href="#roam">Travel</a><a href="#grind">Work and home</a><a href="#final">Full time</a></div></nav>
+<div id="bar"></div>
+
+<section class="hero">
+<h1>Pete’s 2026<br>Year in Review</h1>
+<p class="lead">36 games on the pitch, 15 games made and an awful lot of tea. The numbers as of 26 December.</p>
+<p class="lead"><a href="#pitch" style="color:var(--lime);font-weight:800">Start the review</a></p>
+</section>
+
+<section id="pitch">
+<div data-r><h2>You barely missed a game</h2><span class="big" data-n="36">36</span><p class="lead">Games played out of a 38-game season.</p></div>
+<div class="grid" data-r>
+<div class="s"><b data-n="17">17</b><strong>Goals</strong><span>Plus 7 assists: 24 goal involvements</span></div>
+<div class="s"><b data-n="74">74</b><strong>Matches watched</strong><span>About 1.4 a week, live or on TV</span></div>
+<div class="s"><b data-n="182">182</b><strong>Predictions made</strong><span>Confidence was never the problem</span></div>
+</div>
+</section>
+
+<section id="play" class="alt">
+<div data-r><h2>You didn’t just play games. You made them.</h2><span class="big" data-n="15">15</span><p class="lead">Games made, three times your target of 5.</p></div>
+<div class="grid" data-r>
+<div class="s"><b data-n="22">22</b><strong>Video games</strong><span>Astro Bot to GTA VI</span></div>
+<div class="s"><b data-n="14">14</b><strong>Board games</strong><span>Including The Mob and 7 Wonders</span></div>
+<div class="s"><b data-n="16">16</b><strong>Films watched</strong><span>Plus 14 TV series</span></div>
+<div class="s"><b data-n="108">108</b><strong>Hours of music</strong><span>Around 2 hours a week</span></div>
+</div>
+<h3>Video games</h3><ul class="chips" data-l="Time Flies|Sackboy|Astro Bot|Ball X Pit|Keeper|Goodnight Universe|Ibb and Obb|Jackbox Games|Jackbox Survey Scramble|Inside|Darwin’s Paradox|Aphelion|Tiny Bookshop|007 First Light|Mixtape|Is That Seat Taken|Reanimal|Zelda: Wind Waker|Portal|Zelda: Ocarina of Time|GTA VI|Planet of Lana 2"></ul>
+<h3>Board games</h3><ul class="chips" data-l="Kluster|Magical Athlete|Insider|Herd Mentality|Flip 7|7 Wonders|The Mob|Saboteur|Dnup|Duel for Cardia|Qork|Why Brother|Beaks|Pick ’n Packers"></ul>
+<h3>On screen</h3><ul class="chips" data-l="Die Hard|Mission: Impossible Dead Reckoning|Mission: Impossible Final Reckoning|Rental Family|Legends (TV)|How to Get to Heaven from Belfast (TV)|Fuze|Shelter|Succession|Indiana Jones and the Dial of Destiny|Amélie|Ludwig (TV)|Project Hail Mary|Knives Out 2|Knives Out 3|The Muppet Christmas Carol"></ul>
+</section>
+
+<section id="fuel" class="flip">
+<div data-r><h2>Powered by the kettle</h2><span class="big" data-n="2154">2,154</span><p class="lead">Cups of tea. That’s 6 a day, and more than double the 1,000 marker.</p></div>
+<div class="grid" data-r>
+<div class="s"><b data-n="628">628</b><strong>Pints of milk</strong><span>72 short of 700, with 5 days left</span></div>
+<div class="s"><b data-n="126">126</b><strong>Potatoes</strong><span>About 2.5 a week</span></div>
+<div class="s"><b data-n="46">46</b><strong>Places to eat and drink</strong><span>From the Crown and Anchor to Kibou</span></div>
+</div>
+</section>
+
+<section id="roam">
+<div data-r><h2>You got about</h2><span class="big" data-n="2754">2,754</span><p class="lead">Miles driven, plus 16 train journeys.</p></div>
+<div class="grid" data-r>
+<div class="s"><b data-n="4">4</b><strong>Countries abroad</strong><span>Italy, Switzerland, Canada and France, plus Thurlestone closer to home</span></div>
+<div class="s"><b data-n="254">254</b><strong>Photos</strong><span>Venice, Zurich and Vancouver among them</span></div>
+<div class="s"><b data-n="5">5</b><strong>Friend visits</strong><span>And 2 comedy or theatre nights: Mike Wozniak and Pop Up Puppet</span></div>
+</div>
+</section>
+
+<section id="grind" class="alt">
+<div data-r><h2>The grind, and the rest</h2><span class="big" data-n="1903">1,903</span><p class="lead">Hours at work, past the yearly pace of 1,850.</p></div>
+<div class="grid" data-r>
+<div class="s"><b data-n="1081">1,081</b><strong>Meetings</strong><span>Plus 3 work trips</span></div>
+<div class="s"><b><i data-n="6.7" style="font-style:normal">6.7</i>h</b><strong>Sleep a night</strong><span>2,405 hours in total</span></div>
+<div class="s"><b><i data-n="6.3" style="font-style:normal">6.3</i>k</b><strong>Steps a day</strong><span>Target: 10k. Weight: 81.8 kg</span></div>
+<div class="s"><b><i data-n="95">95</i>%</b><strong>Savings goal</strong><span>So close</span></div>
+<div class="s"><b data-n="5">5</b><strong>Lawn mows</strong><span>Target: 20. The grass won</span></div>
+<div class="s"><b data-n="5">5</b><strong>Odd jobs</strong><span>Done and dusted</span></div>
+</div>
+</section>
+
+<section id="final" class="flip">
+<div data-r><h2>Full time</h2><p class="lead">The wins: 15 games made, 36 matches played and 2,154 cups brewed. Up for grabs in 2027: more steps, more sleep and a shorter lawn.</p></div>
+</section>
+
+<script>
+document.documentElement.className='js';
+document.querySelectorAll('[data-l]').forEach(u=>u.dataset.l.split('|').forEach(t=>u.appendChild(document.createElement('li')).textContent=t));
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function count(el){const to=+el.dataset.n,dp=String(to).includes('.')?1:0,t0=performance.now();
+  (function step(t){const p=Math.min(Math.max((t-t0)/1200,0),1);el.textContent=(to*(1-(1-p)**3)).toLocaleString('en-GB',{minimumFractionDigits:dp,maximumFractionDigits:dp});if(p<1)requestAnimationFrame(step)})(t0)}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);e.target.classList.add('in');if(!still)e.target.querySelectorAll('[data-n]').forEach(count)}),{threshold:.15});
+document.querySelectorAll('[data-r]').forEach(e=>io.observe(e));
+addEventListener('scroll',()=>{document.getElementById('bar').style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+'%'},{passive:true});
+</script>
+</body>
+</html>
